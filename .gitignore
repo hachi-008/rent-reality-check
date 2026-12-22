@@ -1,0 +1,10 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+.vercel
+.omc
+# next dev가 다시 만드는 파일
+AGENTS.md
