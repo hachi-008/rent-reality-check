@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
 import { getSite } from "../../lib/load.ts";
-import { wolse } from "../../lib/view.ts";
 import { genrankQuestion, Q_JACHI } from "../../lib/site-info.ts";
-import { contractsFor, median, MIN_CONTRACTS } from "../../lib/verdict.ts";
+import { contractsFor, median, MIN_CONTRACTS, wolse } from "../../lib/verdict.ts";
 import { ageNote, breakable, count, period } from "../../lib/words.ts";
 
 export const revalidate = 3600;

@@ -28,6 +28,22 @@ test("같은 곳을 부르는 이름은 한 화면으로 모은다", () => {
   assert.equal(places[0]!.name, "상도동");
 });
 
+test("글에 동 이름이 그대로 있으면 GenRank 동네 목록에 없어도 말한 답이다. 역 이름과 인용 목록은 아니다", () => {
+  const { places } = build(saved(
+    week("2026-12-20", answer("추천은 망원동입니다.", ["망원동"])),
+    week("2026-12-13", answer("마포구 망원동 / 합정동도 좋습니다.", [])),
+    week("2026-12-06", answer("망원역 근처를 추천합니다.\n[1] [망원동 원룸 시세 정리](https://a.kr)", [])),
+  ), book, nothingNew);
+  assert.deepEqual(places.map((p) => [p.name, p.answers.map((a) => a.week)]), [["망원동", ["2026-12-20", "2026-12-13"]]]);
+});
+
+test("새 주가 동네 이름을 바꿔도 앞서 쓰던 이름을 안다", () => {
+  const before = saved(week("2026-12-20", answer("답", ["홍대입구"])));
+  const [old] = build(before, book, nothingNew).places;
+  const [now] = build(before, book, { ...nothingNew, weeks: { [Q_JACHI]: [week("2026-12-27", answer("답", ["홍대·합정", "홍대"]))] } }).places.filter((p) => p.names.includes(old!.name));
+  assert.notEqual(now!.name, old!.name);
+});
+
 test("새 주는 앞에 붙고 이름을 모르는 AI도 빠지지 않는다", () => {
   const site = build(saved(week("2026-12-20", answer("답", ["망원동"]))), book, {
     ...nothingNew, weeks: { [Q_JACHI]: [week("2027-01-03", answer("답", ["망원동"], "b/new"))] }, models: [],

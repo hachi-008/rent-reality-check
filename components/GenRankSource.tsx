@@ -4,7 +4,7 @@ import { genrankEntity, genrankQuestion } from "../lib/site-info.ts";
 export function GenRankSource({ week, since, model, question, entity }: { week: string; since?: string; model?: string; question?: string; entity?: { slug: string; name: string } }) {
   return (
     <p className="source">
-      {model && <>{model}의 답, </>}측정 주{"\u00a0"}{since && <><time dateTime={since}>{since}</time>부터 </>}<time dateTime={week}>{week}</time>{" "}
+      {model && <>{model}의 답 </>}<span className="clause">{model && "("}측정 주 {since && <><time dateTime={since}>{since}</time>부터 </>}<time dateTime={week}>{week}</time>{model && ")"}</span>{" "}
       {question && <a href={genrankQuestion(question)}>GenRank.com 질문 원문</a>}
       {entity && <a href={genrankEntity(entity.slug)}>GenRank.com {entity.name}</a>}
     </p>

@@ -1,9 +1,9 @@
 import { youthLoanClaims } from "../lib/loan-claims.ts";
-import { LIMIT, MAX_DEPOSIT, MAX_SHARE, YOUTH_LOAN_CHECKED, YOUTH_LOAN_SOURCE, YOUTH_RATES } from "../lib/loan-facts.ts";
+import { LIMIT, MAX_DEPOSIT, MAX_SHARE, perMonth, YOUTH_LOAN_CHECKED, YOUTH_LOAN_SOURCE, YOUTH_RATES } from "../lib/loan-facts.ts";
 import { Q_LOAN } from "../lib/site-info.ts";
-import type { GenRankSnapshot, QuestionWeek } from "../lib/types.ts";
+import type { GenRankSnapshot, House, QuestionWeek } from "../lib/types.ts";
 import { CONVERSION_RATES } from "../lib/verdict.ts";
-import { fullDate, keep, won } from "../lib/words.ts";
+import { fullDate, HOUSE_NAMES, keep, won } from "../lib/words.ts";
 import { EmptyState } from "./EmptyState.tsx";
 import { GenRankSource } from "./GenRankSource.tsx";
 
@@ -11,8 +11,6 @@ const LOW = YOUTH_RATES[0].ratePercent;
 const HIGH = YOUTH_RATES[YOUTH_RATES.length - 1]!.ratePercent;
 /** 설명에 쓰는 보증금 */
 const EXAMPLE = 2000;
-/** 빌린 돈이나 보증금을 한 달 금액으로 바꾼 값 */
-const perMonth = (amount: number, ratePercent: number) => (amount * ratePercent) / 100 / 12;
 const perThousand = (ratePercent: number) => perMonth(1000, ratePercent);
 
 export function LoanCheck({ answers, models }: { answers: QuestionWeek; models: GenRankSnapshot["models"] }) {
@@ -33,7 +31,7 @@ export function LoanCheck({ answers, models }: { answers: QuestionWeek; models: 
         {claims.length === 0 && <EmptyState title="청년전용 금리를 말한 답이 없어요"><p>이번 주에는 어느 AI도 청년전용 버팀목 금리를 숫자로 말하지 않았어요.</p></EmptyState>}
         {[...Map.groupBy(claims, (c) => `${c.low}~${c.high}`)].map(([range, same]) => (
           <div key={range} className="read">
-            <p className="quote">“{same[0]!.quote}”</p>
+            <p className="quote">“{keep(same[0]!.quote)}”</p>
             <GenRankSource week={answers.week} model={same.map((c) => models.find((m) => m.id === c.modelId)?.name ?? c.modelId).join(", ")} question={Q_LOAN} />
           </div>
         ))}
@@ -43,11 +41,11 @@ export function LoanCheck({ answers, models }: { answers: QuestionWeek; models: 
         <p className="read">보증금을 올리면 이자가 늘고 월세가 줄어요. 줄어드는 월세가 이자보다 크면 한 달에 나가는 돈이 줄어요. 집주인이 월세를 얼마나 내려 주는지 물어보고 아래 숫자와 견줘 보세요.</p>
         <table className="claims even">
           <thead><tr><th scope="col">부부합산 연소득</th><th scope="col">버팀목 금리</th><th scope="col">늘어나는 이자</th></tr></thead>
-          <tbody>{YOUTH_RATES.map((r) => <tr key={r.income}><td>{r.income}</td><td className="big">연 {r.ratePercent}%</td><td className="big">월 {won(perThousand(r.ratePercent))}</td></tr>)}</tbody>
+          <tbody>{YOUTH_RATES.map((r) => <tr key={r.income}><td>{keep(r.income)}</td><td className="big">연 {r.ratePercent}%</td><td className="big">월 {won(perThousand(r.ratePercent))}</td></tr>)}</tbody>
         </table>
         <table className="claims even">
           <thead><tr><th scope="col">집 종류</th><th scope="col">서울 전월세전환율</th><th scope="col">줄어드는 월세</th></tr></thead>
-          <tbody>{Object.entries(CONVERSION_RATES).map(([house, rate]) => <tr key={house}><td>{house}</td><td className="big">연 {(rate * 100).toFixed(2)}%</td><td className="big">월 {won(perThousand(rate * 100))}</td></tr>)}</tbody>
+          <tbody>{Object.entries(CONVERSION_RATES).map(([house, rate]) => <tr key={house}><td>{HOUSE_NAMES[house as House].replace("(", "\u200b(")}</td><td className="big">연 {(rate * 100).toFixed(2)}%</td><td className="big">월 {won(perThousand(rate * 100))}</td></tr>)}</tbody>
         </table>
         <p className="read note">금리: <a href={YOUTH_LOAN_SOURCE}>주택도시기금 청년전용 버팀목전세자금</a> {fullDate(YOUTH_LOAN_CHECKED)} 확인. 전환율: <a href="https://www.reb.or.kr/r-one/">한국부동산원</a> 2026년 10월(오피스텔 40㎡ 이하는 11월). 전환율은 이미 맺은 계약의 평균이라 집주인마다 달라요.</p>
       </section>

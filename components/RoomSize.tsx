@@ -1,0 +1,143 @@
+"use client";
+
+import { useState } from "react";
+import { drawCard } from "../lib/card.ts";
+import { shareHash, type Money, type Size, type SizeRow } from "../lib/size.ts";
+import { HOUSES, type House } from "../lib/types.ts";
+import { count, HOUSE_NAMES, josa, keep, pyeong, shortName, sizeLine } from "../lib/words.ts";
+import { Ticks } from "./Tape.tsx";
+
+/** 줄자 한 줄의 길이(m). 33㎡ 방의 한 변이 5.74m다. */
+const METRES = 6;
+const side = (area: number) => Math.min(Math.sqrt(area), METRES);
+/** 1m가 어느 폭에서나 줄자의 1m와 같다. */
+const long = (metres: number) => `calc(${metres.toFixed(3)} * 100cqw / ${METRES})`;
+const square = (area: number) => ({ width: long(side(area)), height: long(side(area)) });
+
+/** 제목 글꼴에 ㎡가 없어 본문 글꼴로 작게 붙인다. */
+export const units = (line: string) => line.split("㎡").flatMap((part, i) => (i ? [<span key={i} className="unit">㎡</span>, part] : [part]));
+
+export type Named = { name: string; said: number };
+type Spot = Named & Size;
+
+/** "1000에 50이면 봉천동은 18㎡" 문장이 곧 입력 칸이다. */
+export function RoomSentence({ text, onText, money, onHouse, names, others, here, there, onHere, onThere, waiting }: {
+  text: { deposit: string; rent: string }; onText: (next: { deposit?: string; rent?: string }, done?: boolean) => void;
+  money: Money; onHouse: (house: House) => void;
+  names: React.ReactNode; others: string[]; here: SizeRow; there: SizeRow; onHere: (name: string) => void; onThere: (name: string) => void; /** 아직 재지 못했으면 그 까닭 */ waiting: string | false;
+}) {
+  const wide = (value: string) => ({ width: `${Math.max(2, value.replace(".", "").length) * 0.5 + (value.includes(".") ? 0.36 : 0.12)}em` });
+  const size = (row: SizeRow) => row.room ? <span className="size">{units(`${row.room.area}㎡`)}</span> : <span className="few">{waiting || `계약이 ${count(row.n)}이라 안 쟀어요`}</span>;
+  // 고른 이름만큼만 넓게 한다
+  const fit = (name: string) => ({ width: `calc(${([...shortName(name)].reduce((w, c) => w + (c === " " ? 0.25 : 0.77), 0)).toFixed(2)}em + 26px)` });
+  return (
+    <div className="say" role="group" aria-label="내 보증금과 월세, 견줄 동네">
+      <p>
+        <span className="num"><input id="room-deposit" type="number" inputMode="numeric" min={0} step={100} aria-label="보증금 (만 원)" style={wide(text.deposit)} value={text.deposit} onChange={(e) => onText({ deposit: e.target.value })} onBlur={() => onText({}, true)} /><small aria-hidden="true">보증금(만 원)</small></span>
+        <span>에</span>{" "}
+        <span className="num"><input id="room-rent" type="number" inputMode="decimal" min={1} step="any" aria-label="월세 (만 원)" style={wide(text.rent)} value={text.rent} onChange={(e) => onText({ rent: e.target.value })} onBlur={() => onText({}, true)} /><small aria-hidden="true">월세(만 원)</small></span>
+        <span>이면</span>
+        <select id="room-house" className="kind" aria-label="집 종류" value={money.house} onChange={(e) => onHouse(e.target.value as House)}>
+          {HOUSES.map((h) => <option key={h} value={h}>{HOUSE_NAMES[h]}</option>)}
+        </select>
+      </p>
+      <p className="mine"><select id="room-place" aria-label="보는 동네" style={fit(here.name)} value={here.name} onChange={(e) => onHere(e.target.value)}>{names}</select><span>{josa(here.name, "은", "는").slice(here.name.length)}</span> {size(here)}</p>
+      <p><select id="room-there" aria-label="견줄 동네" style={fit(there.name)} value={there.name} onChange={(e) => onThere(e.target.value)}>{others.map((n) => <option key={n} value={n}>{n === there.name ? shortName(n) : n}</option>)}</select><span>{josa(there.name, "은", "는").slice(there.name.length)}</span> {size(there)}</p>
+    </div>
+  );
+}
+
+/** 두 방의 바닥을 겹쳐 놓고 노란 줄자로 잰다. 줄자 끝을 당기면 견줄 동네가 바뀐다. */
+export function RoomDrawing({ here, there, others, answers, area, onThere }: { here: Spot; there: Spot; others: SizeRow[]; answers: number; area: number | null; onThere: (name: string) => void }) {
+  const mine = area ? { name: "내 방", area, tail: "", lines: [bothUnits(area)] } : here.room && drawn(here, here.room, answers);
+  const other = there.room && drawn(there, there.room, answers);
+  const outer = mine && other ? (mine.area > other.area ? mine : other) : null;
+  // 빨간 방이 아주 조금 크면 흰 방에 덮여 테두리만 남는다. 그때는 다른 방을 이름표 붙인 검은 선으로만 겹친다
+  const lined = !area && mine && other && outer === mine && side(mine.area) - side(other.area) < 0.3;
+  const inside = mine && other ? (outer === mine && !lined ? other : mine) : mine || other;
+  const above = lined ? null : outer;
+  const top = outer && long(side(outer.area));
+  const pulls = others.filter((r) => r.room).sort((a, b) => a.room!.area - b.room!.area || a.n - b.n);
+  const end = side(there.room?.area ?? mine?.area ?? 0);
+
+  function pullTo(metres: number) {
+    const gap = (r: SizeRow) => Math.abs(side(r.room!.area) - metres);
+    if (pulls.length > 0) onThere(pulls.reduce((a, b) => (gap(b) < gap(a) ? b : a)).name);
+  }
+  function step(e: React.KeyboardEvent) {
+    const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+    if (!by) return;
+    e.preventDefault();
+    const next = pulls[pulls.findIndex((r) => r.name === there.name) + by];
+    if (next) onThere(next.name);
+  }
+  return (
+    <div className="measure">
+      <div className="floor" aria-hidden="true" style={top ? { marginTop: `max(0px, calc(var(--strip) - 96cqw + ${top}))` } : undefined}>
+        {other && <div className={lined ? "sq other front lined" : outer === mine && mine ? "sq other front" : "sq other"} style={square(other.area)}>{lined && <span className="tag">{shortName(other.name)} {bothUnits(other.area)}</span>}{inside === other && <Inside {...other} />}</div>}
+        {mine && <div className="sq own" style={square(mine.area)}>{inside === mine && <Inside {...mine} />}</div>}
+        {area && here.room && <div className={area < here.room.area ? "sq typical mine" : "sq typical"} style={square(here.room.area)}><span className="tag">{shortName(here.name)} {here.room.area}㎡</span></div>}
+        {above && <p className={above === mine ? "strip on" : "strip"} style={{ bottom: top! }}><b>{shortName(above.name)}</b> {bothUnits(above.area)}{above.tail && `, ${above.tail}`}</p>}
+      </div>
+      <div className="rule">
+        <div className="blade" style={{ width: long(end) }}>
+          <div className="marks">
+            <Ticks from={0} to={METRES * 10} />
+            {Array.from({ length: METRES }, (_, i) => i < end - 0.2 && <span key={i} className={end - i < 0.4 ? "near" : undefined} style={{ left: long(i) }}>{i ? `${i}m` : 0}</span>)}
+          </div>
+        </div>
+        <input className="pull" type="range" min={0} max={METRES} step={0.01} value={end} disabled={pulls.length === 0} aria-label="줄자를 당겨 견줄 동네 바꾸기"
+          aria-valuetext={there.room ? `${there.name} ${there.room.area}㎡` : "없음"} onChange={(e) => pullTo(Number(e.target.value))} onKeyDown={step} />
+        <div className="case" style={{ left: long(end) }} />
+      </div>
+    </div>
+  );
+}
+
+const Inside = ({ name, lines }: { name: string; lines: string[] }) => <div className="inside"><b>{shortName(name)}</b>{lines.filter(Boolean).map((l) => <span key={l}>{keep(l)}</span>)}</div>;
+const drawn = ({ name, said }: Named, { area, built }: NonNullable<Size["room"]>, answers: number) =>
+  ({ name, area, tail: `AI 답 ${said}개`, lines: [`${bothUnits(area)}${built ? `, ${built}년쯤 지은 집` : ""}`, `AI 답 ${answers}개 중 ${said}개가 말한 동네`] });
+const bothUnits = (area: number) => `${area}㎡(${pyeong(area)})`;
+
+/** 두 방 그림을 기기의 공유 창으로 보낸다. 공유 창이 없으면 그림을 보여 주고 글과 주소를 복사한다. */
+export function SendRooms({ money, here, there, from }: { money: Money; here: SizeRow; there: SizeRow; from: string }) {
+  const [card, setCard] = useState<{ src: string; text: string; copied: boolean } | null>(null);
+  const [failed, setFailed] = useState(false);
+  async function send() {
+    const text = `${money.deposit}에 ${money.rent}이면 ${HOUSE_NAMES[money.house]} 방이 ${josa(here.name, "은", "는")} ${here.room!.area}㎡, ${josa(there.name, "은", "는")} ${there.room!.area}㎡래. 네 보증금이랑 월세도 넣어 봐.\n${location.origin}/${shareHash({ ...money, here: here.name, there: there.name })}`;
+    setFailed(false);
+    try {
+      const css = getComputedStyle(document.body);
+      const blob = await drawCard({ ...money, here, there, from, font: { title: css.getPropertyValue("--font-title"), body: css.getPropertyValue("--font-body") } });
+      const file = new File([blob], "같은 돈 다른 방.png", { type: "image/png" });
+      if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+        try {
+          return await navigator.share({ files: [file], text });
+        } catch (e) {
+          // 공유 창을 그냥 닫은 것은 오류가 아니다
+          if ((e as Error).name === "AbortError") return;
+        }
+      }
+      // http나 앱 안 브라우저에는 클립보드가 없다
+      const copied = await (navigator.clipboard?.writeText(text).then(() => true, () => false) ?? false);
+      setCard({ src: URL.createObjectURL(blob), text, copied });
+    } catch {
+      setFailed(true);
+    }
+  }
+  return (
+    <>
+      <button type="button" className="pick send" disabled={!here.room || !there.room} onClick={send}>친구에게 그림 보내기</button>
+      <div className="sent" role="status">
+        {failed && <p>이 브라우저에서는 그림을 만들지 못했어요.</p>}
+        {card && (
+          <>
+            <p>{card.copied ? "글과 주소를 복사했어요." : "아래 글을 길게 눌러 복사하세요."} 그림은 오른쪽 단추나 길게 눌러 저장하세요. 주소에는 보증금과 월세가 들어 있어요.</p>
+            {!card.copied && <textarea className="message" readOnly aria-label="보낼 글" rows={4} value={card.text} onFocus={(e) => e.target.select()} />}
+            <img src={card.src} alt={sizeLine(here, there)} width={240} height={300} />
+          </>
+        )}
+      </div>
+    </>
+  );
+}

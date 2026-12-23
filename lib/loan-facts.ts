@@ -16,6 +16,9 @@ export const MAX_SHARE = 0.8;
 /** 보증금이 이보다 크면 빌릴 수 없다. */
 export const MAX_DEPOSIT = 30000;
 
+/** 빌린 돈이나 보증금을 한 달 금액으로 바꾼 값 */
+export const perMonth = (amount: number, ratePercent: number) => (amount * ratePercent) / 100 / 12;
+
 export const youthLoan = (income: number, smallCompany: boolean): NonNullable<Budget["loan"]> => ({
   limit: LIMIT,
   maxShare: MAX_SHARE,

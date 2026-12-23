@@ -1,7 +1,6 @@
 import { middleHalf } from "../../../lib/spread.ts";
-import { contractsFor, median, MIN_CONTRACTS } from "../../../lib/verdict.ts";
+import { contractsFor, median, MIN_CONTRACTS, wolse } from "../../../lib/verdict.ts";
 import { getSite } from "../../../lib/load.ts";
-import { wolse } from "../../../lib/view.ts";
 
 export const revalidate = 3600;
 

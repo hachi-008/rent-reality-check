@@ -1,17 +1,26 @@
-import type { Claim, Said, Verdict } from "./types.ts";
+import type { PlaceNews, RoomCheck } from "./room.ts";
+import type { SizeRow } from "./size.ts";
+import type { Claim, House, Said, Verdict } from "./types.ts";
+import { MIN_CONTRACTS } from "./verdict.ts";
 
 /** 만 원 단위 숫자를 읽는 말로. 15000 → "1억 5,000만 원" */
 export function won(v: number): string {
+  if (v < 0) return `−${won(-v)}`;
   const rounded = Math.round(v * 10) / 10;
   const eok = Math.floor(rounded / 10000);
   const man = rounded - eok * 10000;
   if (eok === 0) return `${man.toLocaleString("ko-KR")}만 원`;
   return man === 0 ? `${eok}억 원` : `${eok}억 ${man.toLocaleString("ko-KR")}만 원`;
 }
-/** 큰 글씨에서 "89.5만 / 원", "17.0% / 예요"로 쪼개지지 않게 묶는다. */
-export const keep = (line: string) => line.replace(/만 원/g, "만\u00a0원").replace(/억 (?=\d)/g, "억\u00a0").replace(/(?<![가-힣])(월|약|연) (?=\d)/g, "$1\u00a0").replace(/%예/g, "%\u2060예");
+/** "89.5만 / 원", "61만 / 8천 원", "가운데 / 값", "6개 중 / 4개"로 줄이 갈라지지 않게 묶는다. */
+export const keep = (line: string) => line
+  .replace(/([만천]) 원/g, "$1\u00a0원").replace(/([억만]) (?=\d)/g, "$1\u00a0").replace(/%(?=[가-힣])/g, "%\u2060").replace(/(?<=단독|연립)·(?=다)/g, "\u2060·\u2060")
+  .replace(/(?<![가-힣])(월|약|연|답|월세|보증금|순자산) (?=\d)/g, "$1\u00a0")
+  .replace(/(?<![가-힣])(가운데|새|한|넣어|몇|혼자|보여) (?=값|월세|달|%|사는|줘요)/g, "$1\u00a0")
+  .replace(/더 (?=넓|좁|오래|새)/g, "더\u00a0").replace(/(\d[건개]) 중 (?=\d)/g, "$1\u00a0중\u00a0").replace(/원\(연 (?=\d)/g, "원\u2060(연\u00a0").replace(/구 (?=\d+개)/g, "구\u00a0").replace(/못 (?=미)/g, "못\u00a0");
 
-export const percent = (share: number) => `${(share * 100).toFixed(1)}%`;
+/** 모두가 아니면 100.0%로, 하나라도 있으면 0.0%로 쓰지 않는다. */
+export const percent = (share: number) => `${(share === 0 || share === 1 ? share * 100 : Math.min(99.9, Math.max(0.1, share * 100))).toFixed(1)}%`;
 export const count = (n: number) => `${n.toLocaleString("ko-KR")}건`;
 
 /** "2025년 10월 1일부터 12월 31일까지" */
@@ -19,8 +28,13 @@ export function period(from: string, to: string): string {
   const [a, b] = [from, to].map((d) => d.split("-").map(Number)) as [number[], number[]];
   return `${a[0]}년 ${a[1]}월 ${a[2]}일부터 ${a[0] === b[0] ? "" : `${b[0]}년 `}${b[1]}월 ${b[2]}일까지`;
 }
+/** "2025년 10월부터 12월까지" */
+export const monthSpan = (from: string, to: string) => period(from, to).replace(/ \d+일/g, "");
 /** "2026-12-22" → "2026년 12월 22일" */
 export const fullDate = (iso: string) => iso.split("-").map(Number).map((n, i) => `${n}${"년월일"[i]}`).join(" ");
+/** "2026-12-22" → "12월 22일" */
+export const dayName = (iso: string) => fullDate(iso).replace(/^\d+년 /, "");
+export const addDays = (iso: string, days: number) => new Date(Date.parse(iso) + days * 86_400_000).toISOString().slice(0, 10);
 /** 계약 자료가 AI의 답보다 두 달 넘게 앞서면 그 사실을 밝힌다. */
 export function ageNote(contractsTo: string, week: string): string {
   const months = Math.round((Date.parse(week) - Date.parse(contractsTo)) / (30.44 * 86_400_000));
@@ -40,6 +54,23 @@ export const shorten = (quote: string) => quote.replace(LONG_ASIDE, "(…)");
 export function josa(word: string, withFinal: string, without: string) {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
   return word + (code >= 0 && code < 11172 && code % 28 > 0 ? withFinal : without);
+}
+
+/** "마곡동·내발산동·…"은 "마곡동 등"으로 줄인다. 그림처럼 좁은 곳에 쓴다. */
+export const shortName = (name: string) => name.replace(/·.*/, " 등");
+export const pyeong = (area: number) => `${Math.round((area / 3.305785) * 10) / 10}평`;
+
+/** 같은 돈으로 계약된 두 동네의 방을 견준 한 문장. 넓은 방은 오래된 집일 때가 많아 지은 해를 꼭 붙인다. 그림에 내 방이 끼면(than) 무엇과 견줬는지도 적는다. */
+export function sizeLine(here: SizeRow, there: SizeRow, than = false): string {
+  if (!here.room && !there.room) return `이 돈으로 신고된 계약이 ${josa(here.name, "은", "는")} ${count(here.n)}, ${josa(there.name, "은", "는")} ${count(there.n)}이라 재지 않았어요. 월세를 바꿔 보세요.`;
+  const [few, other] = !here.room ? [here, there] : [there, here];
+  if (!here.room || !there.room) return `${josa(few.name, "은", "는")} 이 돈으로 신고된 계약이 ${count(few.n)}이라 재지 않았어요. ${josa(other.name, "은", "는")} ${count(other.n)}이에요.`;
+  const wider = Math.round((there.room.area - here.room.area) * 10) / 10;
+  const newer = there.room.built !== null && here.room.built !== null ? there.room.built - here.room.built : null;
+  const start = `같은 돈인데 ${shortName(there.name)} 방이${than ? ` ${shortName(here.name)} 방${wider === 0 ? "과" : "보다"}` : ""}`;
+  const size = wider === 0 ? "크기가 같" : `${Math.abs(wider)}㎡ 더 ${wider > 0 ? "넓" : "좁"}`;
+  if (newer === null) return `${start} ${size}${wider === 0 ? "아요" : wider > 0 ? "어요" : "아요"}.`;
+  return `${start} ${size}고 ${newer === 0 ? `지은 해${wider === 0 ? "도" : "는"} 같아요` : `${Math.abs(newer)}년 더 ${newer < 0 ? "오래됐어요" : "새 건물이에요"}`}.`;
 }
 
 /** AI가 "가장 높다"고 했으면 높은 순서로, "가장 낮다"고 했으면 낮은 순서로 센다. */
@@ -72,7 +103,7 @@ export function detailLine(v: Verdict): string {
     const middle = v.converted ? `그렇게 맞춘 이 동네 가운데 값은 월 ${won(v.rentMedian)}이에요.` : `이 동네 가운데 값은 보증금 ${won(v.depositMedian)}에 월 ${won(v.rentMedian)}이에요.`;
     if (!v.profile) return middle;
     const p = v.profile;
-    const built = p.builtMedian ? `${p.house}, 절반은 ${Math.floor(p.builtMedian)}년이나 그 전에 지은 건물이에요` : josa(p.house, "이에요", "예요");
+    const built = p.builtMedian ? `${HOUSE_NAMES[p.house]}, 절반은 ${Math.floor(p.builtMedian)}년이나 그 전에 지은 건물이에요` : josa(HOUSE_NAMES[p.house], "이에요", "예요");
     return `그 계약들은 보증금 가운데 값이 ${won(p.depositMedian)}, 면적 가운데 값이 ${p.areaMedian}㎡이고 ${Math.round(p.houseShare * 100)}%가 ${built}. ${middle}`;
   }
   if (v.kind === "average") return `계약 ${count(v.n)}을 모두 보증금 1,000만 원으로 맞춘 월세로 바꿔서 견줬어요. ${percent(v.atOrBelow)}가 AI가 말한 금액 이하예요. 언론에 자주 나오는 원룸 평균은 연립·다세대만 센 값이라 따로 적었어요.`;
@@ -81,5 +112,32 @@ export function detailLine(v: Verdict): string {
   return "";
 }
 
+export const HOUSE_NAMES: Record<House, string> = { 단독다가구: "단독·다가구", 연립다세대: "빌라(연립·다세대)", 오피스텔: "오피스텔" };
+
+export function roomLines(place: string, check: RoomCheck): { result: string; detail: string } {
+  if (check.kind === "tooFew") return { result: `${place}에서 신고된 새 월세 계약이 ${count(check.n)}이라 비율을 내지 않았어요.`, detail: `${MIN_CONTRACTS}건이 안 되면 몇 %인지 세지 않아요. 그 동네가 있는 구를 골라서 다시 대 보세요.` };
+  return {
+    result: `${place}에서 신고된 새 월세 계약 ${count(check.n)} 중 ${percent(check.share)}가 이보다 싸요.${check.same ? ` ${HOUSE_NAMES[check.same.house]}만 세면 ${count(check.same.n)} 중 ${percent(check.same.share)}예요.` : ""}${check.size ? ` 같은 돈으로 계약된 방 ${count(check.size.n)} 중 ${josa(count(check.size.wider), "은", "는")} 이보다 넓어요.` : ""}`,
+    detail: `이 방을 보증금 1,000만 원으로 맞추면 월 ${won(check.converted)}이에요. 계약도 모두 그렇게 맞춰서 견줬고, ${place} 계약 전체의 가운데 값은 월 ${won(check.median)}이에요.`,
+  };
+}
+
+export const placeLine = (place: string, { n, deposit, rent }: { n: number; deposit: number; rent: number }) =>
+  `${place}에서 신고된 새 월세 계약 ${count(n)}의 가운데 값은 보증금 ${won(deposit)}에 월 ${won(rent)}이에요.`;
+
+export function newsLine({ place, before, now }: PlaceNews): string {
+  const change = before === null ? `${now}개예요` : before === now ? `그대로 ${now}개예요` : `${before}개에서 ${now}개로 ${now < before ? "줄었어요" : "늘었어요"}`;
+  return `${josa(place, "을", "를")} 말한 답은 ${change}.`;
+}
+
 /** "마곡동·내발산동·등촌동"처럼 긴 이름이 가운뎃점 뒤에서 줄을 바꾸게 한다. */
 export const breakable = (name: string) => name.replaceAll("·", "·\u200b");
+
+/** 주소에 적힌 동네 이름. 깨진 주소면 null */
+export function nameIn(param: string): string | null {
+  try {
+    return decodeURIComponent(param);
+  } catch {
+    return null;
+  }
+}

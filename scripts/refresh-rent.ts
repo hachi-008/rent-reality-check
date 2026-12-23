@@ -23,7 +23,7 @@ function lastThreeMonths(): { from: string; to: string } {
   return { from: iso(from), to: iso(to) };
 }
 
-// shortcut: 접수년도별 파일이라 이듬해 접수된 연말 계약이 빠짐, 인증키를 받으면 API로 다시 만든다
+// shortcut: 접수년도별 파일이라 이듬해 접수된 연말 계약이 빠짐, 인증키가 있으면 --csv 없이 API로 받는다
 async function* csvRows(path: string): AsyncGenerator<RawLease | null> {
   const decoder = new TextDecoder("euc-kr");
   let rest = "";

@@ -1,9 +1,9 @@
 import { extractClaims } from "./claims.ts";
 import type { NewWeeks } from "./genrank.ts";
 import { findNames, resolvePlace } from "./places.ts";
-import { Q_JACHI, Q_LOAN, TAPE_MAX } from "./site-info.ts";
-import type { AiAnswer, Contract, ContractBook, GenRankSnapshot, Model, Place, QuestionWeek, Verdict } from "./types.ts";
-import { contractsFor, convertedRent, judge } from "./verdict.ts";
+import { Q_JACHI, Q_LOAN } from "./site-info.ts";
+import type { AiAnswer, ContractBook, GenRankSnapshot, Model, Place, QuestionWeek, Verdict } from "./types.ts";
+import { contractsFor, convertedRent, histogram, judge, wolse } from "./verdict.ts";
 import { detailLine, LONG_ASIDE, plain, rankLabel, resultLine, shorten } from "./words.ts";
 
 export type Checked = {
@@ -27,6 +27,8 @@ export type Checked = {
 
 export type PlacePage = {
   name: string;
+  /** 새 주가 들어오며 바뀌기 전의 화면 이름까지 */
+  names: string[];
   place: Extract<Place, { scope: "dongs" | "gu" }>;
   /** GenRank.com 동네 페이지로 가는 이름표 */
   entity: { slug: string; name: string };
@@ -46,13 +48,6 @@ export type Site = {
   /** 가장 새 주를 못 읽은 질문과 그 까닭 */
   stale: NewWeeks["stale"];
 };
-
-export function histogram(rents: number[]): number[] {
-  const hist = Array.from({ length: TAPE_MAX }, () => 0);
-  for (const r of rents) hist[Math.max(0, Math.min(TAPE_MAX - 1, Math.floor(r)))]! += 1;
-  return hist;
-}
-export const wolse = (contracts: Contract[]) => contracts.filter((c) => c.rent > 0);
 
 const keyOf = (place: Place) => (place.scope === "dongs" ? `${place.gu} ${place.dongs.toSorted().join()}` : place.scope === "gu" ? place.gu : place.scope);
 
@@ -93,7 +88,8 @@ function buildPlaces(weeks: QuestionWeek[], modelName: (id: string) => string): 
         const place = resolvePlace(entity.name);
         if (place.scope !== "dongs" && place.scope !== "gu") continue;
         const name = pageName(entity.name, place);
-        const page: PlacePage = pages.get(keyOf(place)) ?? { name, place, entity, answers: [] };
+        const page: PlacePage = pages.get(keyOf(place)) ?? { name, names: [], place, entity, answers: [] };
+        if (!page.names.includes(name)) page.names.push(name);
         // "상도"와 "상도동"은 같은 곳이다. 화면 이름은 "동"으로 끝나는 쪽을 쓴다
         if (name.endsWith("동") && !page.name.endsWith("동")) page.name = name;
         pages.set(keyOf(place), page);
@@ -113,6 +109,16 @@ function buildPlaces(weeks: QuestionWeek[], modelName: (id: string) => string): 
       for (const { place, quote } of extractClaims(answer, week)) {
         const page = pages.get(keyOf(place));
         if (page && !page.answers.some((a) => a.week === week && a.modelId === answer.modelId)) page.answers.push(rowOf(answer, week, [plain(quote)]));
+      }
+    }
+  }
+  // 글에 동 이름이 그대로 있는데 GenRank 동네 목록에 없는 답도 그 동네를 말한 답이다
+  for (const page of pages.values()) {
+    for (const { week, answers } of weeks) {
+      for (const answer of answers) {
+        if (page.answers.some((a) => a.week === week && a.modelId === answer.modelId)) continue;
+        const said = sentencesAbout(answer.text, page.name, page.place).filter((s) => findNames(s).some((n) => n.name === page.name));
+        if (page.place.scope === "dongs" && said.length > 0) page.answers.push(rowOf(answer, week, said));
       }
     }
   }

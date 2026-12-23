@@ -10,15 +10,14 @@ import { Tape } from "../../../components/Tape.tsx";
 import { fitBudget } from "../../../lib/budget.ts";
 import { START_BUDGET } from "../../../lib/loan-facts.ts";
 import { Q_JACHI } from "../../../lib/site-info.ts";
-import { contractsFor, median, MIN_CONTRACTS, profileOf } from "../../../lib/verdict.ts";
+import { contractsFor, histogram, median, MIN_CONTRACTS, profileOf, wolse } from "../../../lib/verdict.ts";
 import { getSite } from "../../../lib/load.ts";
-import { histogram, wolse } from "../../../lib/view.ts";
-import { ageNote, breakable, count, josa, keep, monthDay, period, shorten, won } from "../../../lib/words.ts";
+import { ageNote, breakable, count, HOUSE_NAMES, josa, keep, nameIn, period, shorten, won } from "../../../lib/words.ts";
 
 export const revalidate = 3600;
 
 async function load(params: Promise<{ name: string }>) {
-  const name = decodeURIComponent((await params).name);
+  const name = nameIn((await params).name);
   const site = await getSite();
   const page = site.places.find((p) => p.name === name);
   if (!page) return null;
@@ -62,13 +61,16 @@ export default async function PlaceDetail({ params }: { params: Promise<{ name: 
     .filter(({ sentence }, i, all) => !claims.some((c) => c.quote === shorten(sentence)) && all.findIndex((x) => x.sentence === sentence) === i)
     .slice(0, 4);
   const domains = Object.entries(Object.groupBy(page.answers.flatMap((a) => a.domains), (d) => d)).map(([d, xs]) => [d, xs!.length] as const).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const { gu } = page.place;
+  const inGu = site.places.filter((p) => p !== page && p.place.gu === gu && (page.place.scope === "gu" || p.place.scope === "gu"));
   const models = site.models.filter((m) => !m.retired || page.answers.some((a) => a.modelId === m.id));
 
   return (
     <>
       <div className="in">
         <h1 className="page-title">{breakable(page.name)}</h1>
-        <p className="read">{period(site.book.from, site.book.to)} 맺고 신고한 새 월세 계약이에요. 전용 {site.book.areaMax}㎡ 이하이고 아파트는 뺐어요. {ageNote(site.book.to, site.week)}{dongs && ` ${josa(dongs, "을", "를")} 함께 셌어요.`}</p>
+        <p className="read">{period(site.book.from, site.book.to)} 맺고 신고한 새 월세 계약이에요. 임대면적 {site.book.areaMax}㎡ 이하이고 아파트는 뺐어요. {ageNote(site.book.to, site.week)}{dongs && ` ${josa(dongs, "을", "를")} 함께 셌어요.`}</p>
+        <p style={{ marginTop: 8 }}><a href={`/?n=${encodeURIComponent(page.name)}`}>이 동네에서 본 방 대 보기</a>{page.place.scope === "dongs" && inGu.map((p) => <span key={p.name}>, <a href={`/n/${encodeURIComponent(p.name)}`}>{p.name} 전체 보기</a></span>)}</p>
         {site.stale[Q_JACHI] && <StaleNotice week={site.week} reason={site.stale[Q_JACHI]} />}
       </div>
       {enough ? (
@@ -76,7 +78,7 @@ export default async function PlaceDetail({ params }: { params: Promise<{ name: 
           <Tape hist={histogram(rents.map((c) => c.rent))} mark={band?.mark ?? null} summary={band ? band.result : `${page.name} 월세 분포. 계약 ${count(rents.length)}`} />
           <div className="in">
             <p className="result">{keep(`새 월세 계약 ${count(rents.length)}의 가운데 값은 보증금 ${won(median(rents.map((c) => c.deposit)))}에 월 ${won(median(rents.map((c) => c.rent)))}이에요.`)}</p>
-            {profile && <p className="read">면적 가운데 값은 {profile.areaMedian}㎡이고, {Math.round(profile.houseShare * 100)}%가 {josa(profile.house, "이에요", "예요")}.{profile.builtMedian ? ` 절반은 ${Math.floor(profile.builtMedian)}년이나 그 전에 지은 건물이에요.` : ""}</p>}
+            {profile && <p className="read">{keep(`면적 가운데 값은 ${profile.areaMedian}㎡이고, ${Math.round(profile.houseShare * 100)}%가 ${josa(HOUSE_NAMES[profile.house], "이에요", "예요")}.${profile.builtMedian ? ` 절반은 ${Math.floor(profile.builtMedian)}년이나 그 전에 지은 건물이에요.` : ""}`)}</p>}
           </div>
         </>
       ) : (
@@ -90,26 +92,36 @@ export default async function PlaceDetail({ params }: { params: Promise<{ name: 
         )}
       </section>
 
+      {page.place.scope === "gu" && inGu.length > 0 && (
+        <section className="in section">
+          <h2>{gu} 안에서 AI가 말한 동네</h2>
+          <ul className="names">{inGu.map((p) => <li key={p.name}><a href={`/n/${encodeURIComponent(p.name)}`}>{breakable(p.name)}</a></li>)}</ul>
+        </section>
+      )}
+
       <section className="in section">
         <h2>{other.length > 0 ? `AI는 ${josa(page.name, "을", "를")} 이렇게 말했어요` : `AI가 ${josa(page.name, "을", "를")} 말한 주`}</h2>
         {other.map((a) => (
           <div key={a.sentence} className="read">
-            <p className="quote">“{a.sentence}”</p>
+            <p className="quote">“{keep(a.sentence)}”</p>
             <GenRankSource week={a.week} model={a.model} question={Q_JACHI} />
           </div>
         ))}
         {other.length > 0 && <h3>주마다 말했는지</h3>}
-        <p>표시한 칸이 그 AI가 {josa(page.name, "을", "를")} 말한 주예요.</p>
+        <p>표시한 칸이 그 AI가 {josa(page.name, "을", "를")} 말한 주예요. 짧은 줄은 말하지 않은 주예요.</p>
         <div className="scroll" role="region" aria-label="주마다 말했는지" tabIndex={0}>
           <table className="weeks">
-            <thead><tr><th scope="col">AI</th>{site.weeks.toReversed().map((w) => <th key={w} scope="col">{monthDay(w)}</th>)}</tr></thead>
+            <thead>
+              <tr><th scope="col" rowSpan={2}>AI</th>{[...Map.groupBy(site.weeks.toReversed(), (w) => Number(w.slice(5, 7)))].map(([month, days], i) => <th key={month} scope="colgroup" colSpan={days.length} className={i ? "month" : undefined}>{month}월</th>)}</tr>
+              <tr>{site.weeks.toReversed().map((w, i, all) => <th key={w} scope="col" className={opensMonth(i, all)}>{Number(w.slice(8))}</th>)}</tr>
+            </thead>
             <tbody>
               {models.map((m) => (
                 <tr key={m.id}>
                   <th scope="row">{m.name}</th>
-                  {site.weeks.toReversed().map((w) => {
+                  {site.weeks.toReversed().map((w, i, all) => {
                     const on = page.answers.some((a) => a.modelId === m.id && a.week === w);
-                    return <td key={w}><i className={on ? "on" : undefined} /><span className="sr">{on ? "말함" : "안 말함"}</span></td>;
+                    return <td key={w} className={opensMonth(i, all)}><i className={on ? "on" : undefined} /><span className="sr">{on ? "말함" : "안 말함"}</span></td>;
                   })}
                 </tr>
               ))}
@@ -134,3 +146,6 @@ export default async function PlaceDetail({ params }: { params: Promise<{ name: 
     </>
   );
 }
+
+/** 달이 바뀌는 칸 왼쪽에 선을 긋는다. */
+const opensMonth = (i: number, weeks: string[]) => (i > 0 && weeks[i]!.slice(5, 7) !== weeks[i - 1]!.slice(5, 7) ? "month" : undefined);

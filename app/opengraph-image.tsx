@@ -1,11 +1,15 @@
-import { claimImage, ogSize } from "../lib/og.tsx";
+import { claimImage, ogSize, roomsImage } from "../lib/og.tsx";
 import { getSite } from "../lib/load.ts";
+import { START_MONEY, startSizes } from "../lib/size.ts";
 
-export const alt = "AI가 말한 자취 동네 월세를 실제 계약에 대 본 줄자";
+export const alt = "같은 돈으로 계약된 두 동네의 방을 줄자로 잰 그림";
 export const size = ogSize;
 export const contentType = "image/png";
 export const revalidate = 3600;
 
 export default async function Image() {
-  return claimImage((await getSite()).claims, { lines: ["AI가 말한 자취 동네 월세,", "실제 계약에 대 봤어요"], hist: [], hit: () => false });
+  const site = await getSite();
+  const { here, there } = startSizes(site);
+  if (here.room && there) return roomsImage(START_MONEY, here, there);
+  return claimImage(site.claims, { lines: ["AI가 말한 자취 동네,", "같은 돈이면 방이 얼마나 클까"], hist: [], hit: () => false });
 }

@@ -1,4 +1,5 @@
 import { unpack } from "./contracts.ts";
+import { TAPE_MAX } from "./site-info.ts";
 import { GU_NAMES, HOUSES, type Claim, type Contract, type ContractBook, type DongKey, type Gu, type House, type Place, type Profile, type Verdict } from "./types.ts";
 
 /** 이보다 적으면 비율을 내지 않는다. */
@@ -15,7 +16,7 @@ export function median(values: number[]): number {
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
 /** 보증금을 1,000만 원으로 맞춘 월세 */
-export const convertedRent = (c: Contract) => c.rent + ((c.deposit - 1000) * CONVERSION_RATES[c.house]) / 12;
+export const convertedRent = (c: Pick<Contract, "deposit" | "rent" | "house">) => c.rent + ((c.deposit - 1000) * CONVERSION_RATES[c.house]) / 12;
 
 /** 그 동네의 전세와 월세 계약 전부 */
 export function contractsFor(book: ContractBook, place: Place): Contract[] {
@@ -28,11 +29,18 @@ export function contractsFor(book: ContractBook, place: Place): Contract[] {
   return picked.flatMap((k) => (book.dongs[k] ?? []).map(unpack));
 }
 
-const isWolse = (c: Contract) => c.rent > 0;
+export const wolse = (contracts: Contract[]) => contracts.filter((c) => c.rent > 0);
+
+/** hist[v] = 월세 v만 원인 계약 수. 마지막 칸은 120만 원 이상을 모두 담는다. */
+export function histogram(rents: number[]): number[] {
+  const hist = Array.from({ length: TAPE_MAX + 1 }, () => 0);
+  for (const r of rents) hist[Math.max(0, Math.min(TAPE_MAX, Math.floor(r)))]! += 1;
+  return hist;
+}
 
 /** 싼 구가 먼저. 월세 계약이 적은 구는 뺀다. */
 export function guRanking(book: ContractBook): { gu: Gu; median: number; n: number }[] {
-  return GU_NAMES.map((gu) => ({ gu, rents: contractsFor(book, { scope: "gu", gu }).filter(isWolse).map(convertedRent) }))
+  return GU_NAMES.map((gu) => ({ gu, rents: wolse(contractsFor(book, { scope: "gu", gu })).map(convertedRent) }))
     .filter(({ rents }) => rents.length >= MIN_CONTRACTS)
     .map(({ gu, rents }) => ({ gu, median: median(rents), n: rents.length }))
     .sort((a, b) => a.median - b.median);
@@ -57,7 +65,7 @@ export function judge(book: ContractBook, { place, said }: Pick<Claim, "place" |
   // 순위는 구끼리만 견준다. extractClaims는 구가 아닌 곳에 순위를 붙이지 않는다.
   if (said.kind === "extreme" && place.scope !== "gu") return { kind: "notCompared", reason: "seoul-rank" };
 
-  const contracts = contractsFor(book, place).filter(isWolse);
+  const contracts = wolse(contractsFor(book, place));
   const n = contracts.length;
   if (n < MIN_CONTRACTS) return { kind: "tooFew", n };
 
