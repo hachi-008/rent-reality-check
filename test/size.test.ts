@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readShared, sameMoney, shareHash, sizeOf, startSizes, widerThan, widest, type SizeRow } from "../lib/size.ts";
+import { readShared, sameMoney, shareHash, sizeOf, startSizes, widerThan, widest, type SizeRow, rentOf, opening, fits } from "../lib/size.ts";
 import type { Contract, House, Place } from "../lib/types.ts";
 import { sizeLine } from "../lib/words.ts";
 
@@ -38,7 +38,7 @@ test("더 넓다는 말과 더 오래됐다는 말을 함께 한다", () => {
   assert.equal(sizeLine(here, row("신림동", 20, 18.3, null)), "같은 돈인데 신림동 방이 0.3㎡ 더 넓어요.");
   assert.equal(sizeLine(here, row("면목동", 40, 28, 1994), true), "같은 돈인데 면목동 방이 봉천동 방보다 10㎡ 더 넓고 13년 더 오래됐어요.");
   assert.equal(sizeLine(row("증산동", 3, null), row("면목동", 40, 28)), "증산동은 이 돈으로 신고된 계약이 3건이라 재지 않았어요. 면목동은 40건이에요.");
-  assert.equal(sizeLine(row("봉천동", 9, null), row("증산동", 0, null)), "이 돈으로 신고된 계약이 봉천동은 9건, 증산동은 0건이라 재지 않았어요. 월세를 바꿔 보세요.");
+  assert.equal(sizeLine(row("봉천동", 9, null), row("증산동", 0, null)), "두 동네 모두 이 돈으로 신고된 계약이 적어요. 월세나 집 종류를 바꿔 보세요.");
   assert.equal(sizeLine(here, row("증산동", 0, null)), "증산동은 이 돈으로 신고된 계약이 0건이라 재지 않았어요. 봉천동은 163건이에요.");
 });
 
@@ -46,9 +46,6 @@ test("보낸 주소를 열면 같은 숫자가 나오고, 모르는 꼴이면 �
   const shared = { here: "봉천동", there: "면목동", house: "단독다가구" as House, deposit: 1000, rent: 47.5 };
   assert.deepEqual(readShared(shareHash(shared)), shared);
   for (const bad of ["", "#paper", "#봉천동", "#%E0%A4%A", "#봉천동,아파트,1000,50,면목동", "#봉천동,오피스텔,-1,50,면목동", "#봉천동,오피스텔,1000,0,면목동", "#봉천동,오피스텔,1000,abc,면목동"]) assert.equal(readShared(bad), null, bad);
-});
-
-test("50은 이면, 45는 면을 붙인다", () => {
 });
 
 test("처음 화면은 AI가 가장 많이 말한 동과 같은 돈으로 가장 넓은 동을 견주고, 구는 견줄 동네로 쓰지 않는다", () => {
@@ -66,4 +63,28 @@ test("같은 돈으로 계약된 방 중 본 방보다 넓은 방만 센다", ()
   assert.deepEqual(widerThan(ten, { ...money, area: 16 }), { n: 10, wider: 6 });
   assert.equal(widerThan(ten, { ...money, area: null }), null);
   assert.equal(widerThan(ten.slice(1), { ...money, area: 16 }), null);
+});
+
+test("AI가 구간으로 말한 월세는 가운데로, 한 금액으로 말한 월세는 그대로 잰다", () => {
+  assert.equal(rentOf({ said: "30만 원대", range: { from: 30, to: 40 } }), 35);
+  assert.equal(rentOf({ said: "50만~55만 원", range: { from: 50, to: 56 } }), 52.5);
+  assert.equal(rentOf({ said: "61.8만 원", range: { from: 61.8, to: 62.8 } }), 61.8);
+});
+
+test("처음 화면은 AI가 월세를 말한 동을 그 돈으로 재고, 계약이 적거나 구를 말했으면 다음 말로 넘어간다", () => {
+  const rows = (n: number, rent: number, area: number) => Array.from({ length: n }, () => [1000, rent, area, 0, 2000, 2] as [number, number, number, number, number, number]);
+  const dong = (name: string, gu: string) => ({ name, names: [name], place: { scope: "dongs", gu, dongs: [`${gu} ${name}`] }, entity: { slug: name, name }, answers: [] }) as never;
+  const site = {
+    places: [dong("봉천동", "관악구"), dong("창동", "도봉구"), dong("면목동", "중랑구")],
+    book: { from: "2025-10-01", to: "2025-12-31", fetchedAt: "", areaMax: 33, dongs: { "관악구 봉천동": [...rows(30, 35, 19), ...rows(30, 50, 18)], "도봉구 창동": rows(12, 35, 20), "중랑구 면목동": [...rows(30, 35, 27), ...rows(30, 50, 30)] } },
+  };
+  const said = (name: string, from: number, to: number) => ({ id: name, placeHref: `/n/${encodeURIComponent(name)}`, said: `${from}만 원대`, range: { from, to } }) as never;
+  const first = opening(site, [said("노원구", 30, 40), said("창동", 30, 40), said("면목동", 30, 40)]);
+  assert.deepEqual([first.money.rent, first.here.name, first.here.room?.area, first.there?.name, first.there?.room?.area, first.claim?.id], [35, "봉천동", 19, "면목동", 27, "면목동"]);
+  const none = opening(site, [said("창동", 30, 40)]);
+  assert.deepEqual([none.money.rent, none.there?.name, none.claim], [50, "면목동", null]);
+});
+
+test("침대와 책상은 한 벽에 나란히 놓을 수 있을 때만 그린다", () => {
+  assert.deepEqual([fits(11.5), fits(11.6)], [false, true]);
 });

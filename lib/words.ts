@@ -14,10 +14,10 @@ export function won(v: number): string {
 }
 /** "89.5만 / 원", "61만 / 8천 원", "가운데 / 값", "6개 중 / 4개"로 줄이 갈라지지 않게 묶는다. */
 export const keep = (line: string) => line
-  .replace(/([만천]) 원/g, "$1\u00a0원").replace(/([억만]) (?=\d)/g, "$1\u00a0").replace(/%(?=[가-힣])/g, "%\u2060").replace(/(?<=단독|연립)·(?=다)/g, "\u2060·\u2060")
+  .replace(/([만천]) 원/g, "$1\u00a0원").replace(/([억만]) (?=\d)/g, "$1\u00a0").replace(/%(?=[가-힣])/g, "%\u2060").replace(/(?<=\d)㎡/g, "\u2060㎡").replace(/(?<=단독|연립)·(?=다)/g, "\u2060·\u2060")
   .replace(/(?<![가-힣])(월|약|연|답|월세|보증금|순자산) (?=\d)/g, "$1\u00a0")
   .replace(/(?<![가-힣])(가운데|새|한|넣어|몇|혼자|보여) (?=값|월세|달|%|사는|줘요)/g, "$1\u00a0")
-  .replace(/더 (?=넓|좁|오래|새)/g, "더\u00a0").replace(/(\d[건개]) 중 (?=\d)/g, "$1\u00a0중\u00a0").replace(/원\(연 (?=\d)/g, "원\u2060(연\u00a0").replace(/구 (?=\d+개)/g, "구\u00a0").replace(/못 (?=미)/g, "못\u00a0");
+  .replace(/더 (?=넓|좁|오래|새)/g, "더\u00a0").replace(/(\d[건개]) 중 (?=\d)/g, "$1\u00a0중\u00a0").replace(/원\(연 (?=\d)/g, "원\u2060(연\u00a0").replace(/구 (?=\d+개)/g, "구\u00a0").replace(/못 (?=미)/g, "못\u00a0").replace(/AI (?=답은)/g, "AI\u00a0").replace(/일 (?=주[에)])/g, "일\u00a0");
 
 /** 모두가 아니면 100.0%로, 하나라도 있으면 0.0%로 쓰지 않는다. */
 export const percent = (share: number) => `${(share === 0 || share === 1 ? share * 100 : Math.min(99.9, Math.max(0.1, share * 100))).toFixed(1)}%`;
@@ -50,6 +50,10 @@ export const LONG_ASIDE = /\([^()]{30,}\)/g;
 /** 인용문 속 긴 괄호는 (…)로 줄인다. */
 export const shorten = (quote: string) => quote.replace(LONG_ASIDE, "(…)");
 
+/** 견준 값이 보증금을 맞춘 것인지. 방 그림의 보증금 1,000만 원과 섞여 읽히지 않게 적는다. */
+export const countedBy = (v: Verdict) =>
+  v.kind === "average" || (v.kind === "band" && v.converted) ? "보증금은 1,000만 원으로 맞춰 셌어요." : v.kind === "band" || v.kind === "median" ? "보증금은 가리지 않고 셌어요." : "";
+
 /** 받침이 있으면 앞의 조사, 없으면 뒤의 조사를 붙인다. */
 export function josa(word: string, withFinal: string, without: string) {
   const code = word.charCodeAt(word.length - 1) - 0xac00;
@@ -62,7 +66,7 @@ export const pyeong = (area: number) => `${Math.round((area / 3.305785) * 10) / 
 
 /** 같은 돈으로 계약된 두 동네의 방을 견준 한 문장. 넓은 방은 오래된 집일 때가 많아 지은 해를 꼭 붙인다. 그림에 내 방이 끼면(than) 무엇과 견줬는지도 적는다. */
 export function sizeLine(here: SizeRow, there: SizeRow, than = false): string {
-  if (!here.room && !there.room) return `이 돈으로 신고된 계약이 ${josa(here.name, "은", "는")} ${count(here.n)}, ${josa(there.name, "은", "는")} ${count(there.n)}이라 재지 않았어요. 월세를 바꿔 보세요.`;
+  if (!here.room && !there.room) return "두 동네 모두 이 돈으로 신고된 계약이 적어요. 월세나 집 종류를 바꿔 보세요.";
   const [few, other] = !here.room ? [here, there] : [there, here];
   if (!here.room || !there.room) return `${josa(few.name, "은", "는")} 이 돈으로 신고된 계약이 ${count(few.n)}이라 재지 않았어요. ${josa(other.name, "은", "는")} ${count(other.n)}이에요.`;
   const wider = Math.round((there.room.area - here.room.area) * 10) / 10;
@@ -100,11 +104,10 @@ export function resultLine({ placeName, said, label }: Pick<Claim, "placeName" |
 
 export function detailLine(v: Verdict): string {
   if (v.kind === "band") {
-    const middle = v.converted ? `그렇게 맞춘 이 동네 가운데 값은 월 ${won(v.rentMedian)}이에요.` : `이 동네 가운데 값은 보증금 ${won(v.depositMedian)}에 월 ${won(v.rentMedian)}이에요.`;
+    const middle = v.converted ? `${count(v.n)} 전체의 가운데 값은 월 ${won(v.rentMedian)}이에요.` : `${count(v.n)} 전체의 가운데 값은 보증금 ${won(v.depositMedian)}에 월 ${won(v.rentMedian)}이에요.`;
     if (!v.profile) return middle;
     const p = v.profile;
-    const built = p.builtMedian ? `${HOUSE_NAMES[p.house]}, 절반은 ${Math.floor(p.builtMedian)}년이나 그 전에 지은 건물이에요` : josa(HOUSE_NAMES[p.house], "이에요", "예요");
-    return `그 계약들은 보증금 가운데 값이 ${won(p.depositMedian)}, 면적 가운데 값이 ${p.areaMedian}㎡이고 ${Math.round(p.houseShare * 100)}%가 ${built}. ${middle}`;
+    return `이 ${count(v.hits)}의 가운데 값은 보증금 ${won(p.depositMedian)}, 면적 ${p.areaMedian}㎡${p.builtMedian ? `, 지은 해 ${Math.floor(p.builtMedian)}년이에요` : "예요"}. ${middle}`;
   }
   if (v.kind === "average") return `계약 ${count(v.n)}을 모두 보증금 1,000만 원으로 맞춘 월세로 바꿔서 견줬어요. ${percent(v.atOrBelow)}가 AI가 말한 금액 이하예요. 언론에 자주 나오는 원룸 평균은 연립·다세대만 센 값이라 따로 적었어요.`;
   if (v.kind === "median") return `계약 ${count(v.n)} 가운데 ${percent(v.atOrBelow)}가 AI가 말한 금액 이하예요. AI가 보증금을 말하지 않아서 월세를 신고된 그대로 견줬어요.`;

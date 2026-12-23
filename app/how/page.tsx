@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { YOUTH_LOAN_CHECKED, YOUTH_LOAN_SOURCE } from "../../lib/loan-facts.ts";
 import { genrankQuestion, Q_JACHI, Q_LOAN } from "../../lib/site-info.ts";
-import { ENOUGH, NEAR } from "../../lib/size.ts";
+import { BED, DESK, ENOUGH, NEAR } from "../../lib/size.ts";
 import { CONVERSION_RATES, contractsFor, MIN_CONTRACTS, wolse } from "../../lib/verdict.ts";
 import { getSite } from "../../lib/load.ts";
 import { ageNote, count, period } from "../../lib/words.ts";
@@ -29,8 +29,8 @@ export default async function How() {
       <section className="section read">
         <h2 id="size">방 크기는 이렇게 재요</h2>
         <p>보증금을 1,000만 원으로 맞춘 월세가 내 월세와 {NEAR}만 원 안쪽으로 차이 나고 집 종류가 같은 계약을 같은 돈으로 봐요. 그 계약들의 임대면적을 줄 세운 가운데 값이 방 크기예요. 지은 해도 가운데 값이에요. 그런 계약이 {MIN_CONTRACTS}건보다 적으면 재지 않아요.</p>
-        <p>처음에는 AI가 가장 많이 말한 동네와, 같은 돈으로 방이 가장 넓은 동네가 나와요. 몇 건에 휘둘리지 않게 그런 계약이 {ENOUGH}건 이상인 동네에서 먼저 골라요. {site.book.areaMax}㎡보다 넓은 방은 자료에서 빼서, 실제 차이는 이와 다를 수 있어요.</p>
-        <p>같은 돈에 방이 넓으면 오래된 집일 때가 많아서 지은 해를 늘 같이 적어요. 역까지 거리, 햇빛, 옵션은 신고 자료에 없어요. 가로와 세로도 없어서 그림은 모두 정사각형으로 그렸어요.</p>
+        <p>처음에는 AI가 가장 최근에 월세를 말한 동네와, AI가 가장 많이 말한 동네를 그 월세로 재요. 구간으로 말했으면 가운데 금액을 쓰고, 보증금은 1,000만 원으로 둬요. 내 돈을 넣으면 같은 돈으로 방이 가장 넓은 동네와 견줘요. 몇 건에 휘둘리지 않게 그런 계약이 {ENOUGH}건 이상인 동네에서 먼저 골라요. {site.book.areaMax}㎡보다 넓은 방은 자료에서 빼서, 실제 차이는 이와 다를 수 있어요.</p>
+        <p>같은 돈에 방이 넓으면 오래된 집일 때가 많아서 지은 해를 늘 같이 적어요. 역까지 거리, 햇빛, 옵션은 신고 자료에 없어요. 가로와 세로도 없어서 그림은 모두 정사각형으로 그렸어요. 그림 속 침대는 {BED.w}×{BED.h}m, 책상은 {DESK.w}×{DESK.h}m이고 방과 같은 비율이에요. 임대면적에는 부엌과 화장실이 들어 있어서 실제로 남는 바닥은 더 좁아요.</p>
       </section>
 
       <section className="section read">

@@ -1,4 +1,4 @@
-import type { SizeRow } from "./size.ts";
+import { BED, DESK, fits, type SizeRow } from "./size.ts";
 import type { House } from "./types.ts";
 import { HOUSE_NAMES, josa, pyeong } from "./words.ts";
 
@@ -46,6 +46,15 @@ export async function drawCard({ house, deposit, rent, here, there, from, font }
     g.strokeRect(63.5, floor - side(row) + 3.5, side(row) - 7, side(row));
   }
   if (side(big.row) - side(small.row) > 70) text(`${big.row.name} ${pyeong(big.row.room!.area)}`, 88, floor - side(big.row) + 62, 50, big.on);
+  if (fits(small.row.room!.area)) {
+    const top = floor - side(small.row), right = 60 + side(small.row);
+    g.lineWidth = 4;
+    g.strokeStyle = small.on;
+    for (const [name, x, { w, h }] of [["침대", 60, BED], ["책상", right - DESK.w * metre, DESK]] as const) {
+      g.strokeRect(x, top, w * metre, h * metre);
+      text(name, x + (w * metre) / 2 - 34, top + (h * metre) / 2 + 13, 38, small.on);
+    }
+  }
   text(small.row.name, 92, floor - 190, 64, small.on);
   text(pyeong(small.row.room!.area), 92, floor - 60, 130, small.on);
 

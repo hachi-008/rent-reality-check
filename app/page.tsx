@@ -9,7 +9,7 @@ import { gapLines, gapRows, guLines, guMentions } from "../lib/gap.ts";
 import { START_BUDGET } from "../lib/loan-facts.ts";
 import { Q_JACHI } from "../lib/site-info.ts";
 import { checkRoom } from "../lib/room.ts";
-import { START_MONEY, startSizes } from "../lib/size.ts";
+import { isDong, newestTold, opening } from "../lib/size.ts";
 import { contractsFor, convertedRent, guRanking, histogram, MIN_CONTRACTS, wolse } from "../lib/verdict.ts";
 import { getSite } from "../lib/load.ts";
 import { addDays, ageNote, dayName, keep, monthSpan, period, shorten } from "../lib/words.ts";
@@ -19,32 +19,32 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function Home() {
   const site = await getSite();
-  const measured = site.claims.filter((c) => c.hist.some((n) => n > 0) && c.mark);
-  // 금액을 말한 답이 있는 가장 새 주. 구간을 말한 주장이 평균을 옮긴 주장보다 바로 이해된다
-  const byBand = measured.toSorted((a, b) => b.week.localeCompare(a.week) || Number(b.verdict.kind === "band") - Number(a.verdict.kind === "band"));
-  const hero = byBand.filter((c) => c.week === byBand[0]?.week);
+  const told = newestTold(site.claims);
   const roomPlaces: RoomPlace[] = site.places
     .map((p) => {
       const href = `/n/${encodeURIComponent(p.name)}`;
-      const told = p.answers.find((a) => a.sentences.length > 0);
+      const answer = p.answers.find((a) => a.sentences.length > 0);
       return {
         name: p.name, names: p.names, href, place: p.place, entity: p.entity,
-        claim: byBand.find((c) => c.placeHref === href) ?? null,
-        sentence: told ? { text: shorten(told.sentences[0]!), week: told.week, model: told.model } : null,
+        claim: told.find((c) => c.placeHref === href) ?? null,
+        sentence: answer ? { text: shorten(answer.sentences[0]!), week: answer.week, model: answer.model } : null,
         said: site.weeks.map((week) => p.answers.filter((a) => a.week === week).length),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "ko"));
-  const { sizes, here } = startSizes(site);
+  const { money, claim, sizes, here, there } = opening(site, told);
+  // 새 주에 동의 월세를 말한 답이 없으면 동은 처음 화면과 같은 주의 말을 보여 준다
+  const dongs = new Set(roomPlaces.filter((p) => isDong(p.place)).map((p) => p.href));
+  const picks = told.filter((c) => c.week === (dongs.has(c.placeHref ?? "") ? claim?.week ?? told[0]!.week : told[0]!.week));
   const nearHere = wolse(contractsFor(site.book, site.places.find((p) => p.name === here.name)!.place));
-  const start: Start = { here: here.name, sizes, hist: histogram(nearHere.map(convertedRent)), check: checkRoom(nearHere, { place: here.name, ...START_MONEY, area: null }) };
+  const start: Start = { money, claim, here: here.name, there: claim && there ? there.name : null, sizes, hist: histogram(nearHere.map(convertedRent)), check: checkRoom(nearHere, { place: here.name, ...money, area: null }) };
   const gaps = gapRows(site.claims);
   const mentions = guLines(guMentions(site.places, guRanking(site.book)), site.jachi.reduce((a, w) => a + w.answers.length, 0));
   const places: BudgetPlace[] = site.places
     .filter((p) => p.answers.some((a) => a.week === site.week))
     .map((p) => ({ p, contracts: contractsFor(site.book, p.place) }))
     .filter(({ contracts }) => contracts.length >= MIN_CONTRACTS)
-    .slice(0, 8)
+    .slice(0, 5)
     .map(({ p, contracts }) => ({ name: p.name, href: `/n/${encodeURIComponent(p.name)}`, genrankSlug: p.entity.slug, place: p.place, first: fitBudget(contracts, START_BUDGET), said: p.answers.filter((a) => a.week === site.week).length }));
 
   // 측정이 늦어 날짜가 지났으면 말하지 않는다
@@ -53,7 +53,7 @@ export default async function Home() {
 
   return (
     <>
-      <RoomCheck places={roomPlaces} picks={hero} start={start} next={next} weeks={site.weeks} answers={site.jachi.map((w) => w.answers.length)} areaMax={site.book.areaMax} contracted={monthSpan(site.book.from, site.book.to)}
+      <RoomCheck places={roomPlaces} picks={picks} start={start} next={next} weeks={site.weeks} answers={site.jachi.map((w) => w.answers.length)} areaMax={site.book.areaMax} contracted={monthSpan(site.book.from, site.book.to)}
         basis={`${period(site.book.from, site.book.to)} 맺고 신고한 새 월세 계약, 임대면적 ${site.book.areaMax}㎡ 이하, 아파트 제외. ${ageNote(site.book.to, site.week)}`}>
         {site.stale[Q_JACHI] && <StaleNotice week={site.week} reason={site.stale[Q_JACHI]} />}
       </RoomCheck>
@@ -61,7 +61,7 @@ export default async function Home() {
         <section>
           <div className="in section">
             <h2><GapTitle rows={gaps} /></h2>
-            <p className="read">{keep(`${site.weeks.length}주 동안 AI가 구간으로 말한 월세를 모았어요. ${gapLines(gaps)[0]}`)}</p>
+            <p className="read">{keep(gapLines(gaps)[0]!)}</p>
           </div>
           <GapTape rows={gaps} short />
           <div className="in">

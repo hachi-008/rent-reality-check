@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { gapAxis, gapHeadline, type GapRow } from "./gap.ts";
 import { SITE_NAME, TAPE_MAX } from "./site-info.ts";
-import type { Money, SizeRow } from "./size.ts";
+import { BED, DESK, fits, type Money, type SizeRow } from "./size.ts";
 import type { ContractBook } from "./types.ts";
 import { contractsFor, histogram, wolse } from "./verdict.ts";
 import type { Checked } from "./view.ts";
@@ -81,10 +81,13 @@ export async function roomsImage({ house, deposit, rent }: Money, here: SizeRow,
           {line(here, "#c91d0c")}
           {line(there, "#17191a")}
         </div>
-        <div style={{ position: "absolute", left: 56, top: 566, fontSize: 36, lineHeight: 1 }}>{`${SITE_NAME}, ${HOUSE_NAMES[house]} 기준`}</div>
+        <div style={{ position: "absolute", left: 56, top: 566, fontSize: 36, lineHeight: 1 }}>{`${SITE_NAME}, 신고된 ${HOUSE_NAMES[house]} 계약`}</div>
         <div style={{ position: "absolute", left, top: floor - side(there), width: side(there), height: side(there), background: "#fff", border: "6px solid #17191a" }} />
         <div style={{ position: "absolute", left, top: floor - side(here), width: side(here), height: side(here), background: "#c91d0c" }} />
         {end - side(here) > 64 && <div style={{ position: "absolute", left: left + 24, top: floor - end + (end - side(here) - 40) / 2 + 3, fontSize: 40, lineHeight: 1 }}>{there.name}</div>}
+        {fits(here.room!.area) && side(here) <= end && ([["침대", 0, BED], ["책상", side(here) - DESK.w * metre, DESK]] as const).map(([name, x, { w, h }]) => (
+          <div key={name} style={{ position: "absolute", left: left + x, top: floor - side(here), width: w * metre, height: h * metre, display: "flex", alignItems: "center", justifyContent: "center", border: "3px solid #fff", color: "#fff", fontSize: 32, lineHeight: 1 }}>{name}</div>
+        ))}
         <div style={{ position: "absolute", left: left + 24, top: floor - 72, fontSize: 48, lineHeight: 1, color: "#fff" }}>{here.name}</div>
         <div style={{ position: "absolute", left, top: floor, width: end, height: 84, background: "#ffc914" }} />
         {Array.from({ length: Math.ceil(end / (metre / 10)) }, (_, i) => (

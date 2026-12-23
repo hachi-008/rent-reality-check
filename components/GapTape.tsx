@@ -24,7 +24,6 @@ export function GapTape({ rows, short }: { rows: GapRow[]; short?: boolean }) {
     <div className="tape" style={{ "--zero": at(0) } as React.CSSProperties}>
       <div className="in">
         <p className="gap-legend">빨간 띠는 AI가 말한 구간이고, 검은 선은 {keep("그 동네에서 신고된 계약의 가운데 값이에요.")}</p>
-        {cut && <p className="note cut">{rows.length}가지 중 위에서 {SHORT}가지, 아래에서 {SHORT}가지만 보여 줘요.</p>}
         <div className="gap-row gap-head" aria-hidden="true">
           <span>AI가 말한 월세</span>
           <div><b>그 동네 가운데 값</b><span>낮은 쪽</span><span>높은 쪽</span>{marks.map((v) => v !== 0 && <small key={v} className={v % 20 ? "odd" : undefined} style={{ left: `${at(v) * 100}%` }}>{v > 0 ? "+" : "−"}{Math.abs(v)}만</small>)}</div>

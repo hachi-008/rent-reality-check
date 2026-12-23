@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { checkRoom, newsSince, sameRoom, type Room, type RoomCheck as Checkup } from "../lib/room.ts";
 import { genrankQuestion, Q_JACHI, SITE_NAME } from "../lib/site-info.ts";
-import { ENOUGH, isDong, readShared, shareHash, sizeOf, START_MONEY, widest, type Money, type SizeRow } from "../lib/size.ts";
+import { ENOUGH, isDong, readShared, rentOf, shareHash, sizeOf, START_MONEY, widest, type Money, type SizeRow } from "../lib/size.ts";
 import type { Place, House } from "../lib/types.ts";
 import { contractsFor, convertedRent, histogram, wolse } from "../lib/verdict.ts";
 import type { Checked } from "../lib/view.ts";
-import { count, dayName, HOUSE_NAMES, josa, keep, newsLine, percent, roomLines, shortName, sizeLine, won } from "../lib/words.ts";
+import { count, countedBy, dayName, HOUSE_NAMES, josa, keep, newsLine, percent, roomLines, shortName, sizeLine, won } from "../lib/words.ts";
 import { ErrorNotice } from "./ErrorNotice.tsx";
 import { GenRankSource } from "./GenRankSource.tsx";
 import { RoomPaper, sheetId } from "./RoomPaper.tsx";
@@ -31,9 +31,10 @@ export type RoomPlace = {
   /** 주마다 이 동네를 말한 답 수. 새 주가 먼저다. */
   said: number[];
 };
-/** 계약 파일을 받기 전에 보여 줄 START_MONEY의 결과 */
-export type Start = { here: string; sizes: SizeRow[]; hist: number[]; check: Checkup };
+/** 계약 파일을 받기 전에 보여 줄 처음 화면. claim이 있으면 AI가 말한 월세로 잰 것이다. */
+export type Start = { money: Money; claim: Checked | null; here: string; there: string | null; sizes: SizeRow[]; hist: number[]; check: Checkup };
 
+const same = (a: Money, b: Money) => a.house === b.house && a.deposit === b.deposit && a.rent === b.rent;
 const isBand = ({ mark }: Checked) => mark !== null && "from" in mark;
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 
@@ -59,11 +60,12 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
 
   const [here, setHere] = useState(byName.get(start.here)!);
   /** 고르지 않았으면 같은 돈으로 방이 가장 넓은 동네 */
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState(start.there);
   /** 월세 줄자에 내 월세 대신 올린 AI의 말 */
-  const [claim, setClaim] = useState<Checked | null>(null);
-  const [money, setMoney] = useState(START_MONEY);
-  const [text, setText] = useState({ deposit: String(START_MONEY.deposit), rent: String(START_MONEY.rent) });
+  const [claim, setClaim] = useState(start.claim);
+  /** money는 지금 재는 돈, own은 직접 넣은 돈. AI가 말한 월세로 재는 동안에만 다르다. */
+  const [{ money, own }, setPaid] = useState<{ money: Money; own: Money | null }>({ money: start.money, own: null });
+  const [text, setText] = useState({ deposit: String(start.money.deposit), rent: String(start.money.rent) });
   const [area, setArea] = useState("");
   const { file, load } = useBook();
   const { notebook, change, kept } = useNotebook(placeNames);
@@ -76,16 +78,20 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
     const typed = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
     if (shared && asked) {
       setHere(asked);
-      setMoney({ house: shared.house, deposit: shared.deposit, rent: shared.rent });
+      pay({ house: shared.house, deposit: shared.deposit, rent: shared.rent });
       setText({ deposit: String(shared.deposit), rent: String(shared.rent) });
-      if (dongs.includes(shared.there) && shared.there !== asked.name) setPicked(shared.there);
+      setPicked(dongs.includes(shared.there) && shared.there !== asked.name ? shared.there : null);
     } else {
       // 화면이 준비되기 전에 바꾼 값과, 뒤로 가기로 브라우저가 되살린 값을 이어받는다. 동네를 안 바꿨으면 주소의 동네를 쓴다
       const at = typed("room-place") === start.here && asked ? asked : byName.get(typed("room-place"))!;
-      setHere(at);
-      if (![there.name, at.name].includes(typed("room-there"))) setPicked(typed("room-there"));
-      pay({ house: typed("room-house") as House });
-      write({ deposit: typed("room-deposit"), rent: typed("room-rent") });
+      const next = { deposit: typed("room-deposit"), rent: typed("room-rent") };
+      const changed = typed("room-house") !== start.money.house || next.deposit !== text.deposit || next.rent !== text.rent;
+      if (at.name !== start.here) moveTo(at);
+      if (changed || at === asked) {
+        pay({ house: typed("room-house") as House });
+        write(changed ? next : { deposit: String(START_MONEY.deposit), rent: String(START_MONEY.rent) });
+      }
+      if (![there.name, at.name].includes(typed("room-there"))) compare(typed("room-there"));
       setArea(typed("room-area"));
     }
     change((now) => {
@@ -100,9 +106,10 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
     return () => removeEventListener("hashchange", follow);
   }, []);
 
+  const placeOf = (c: Checked) => places.find((p) => p.href === c.placeHref) ?? here;
   const heard = Number(area) > 0 ? Number(area) : null;
   const room: Room = { place: here.name, ...money, area: heard !== null && heard <= areaMax ? heard : null };
-  const atStart = money.house === START_MONEY.house && money.deposit === START_MONEY.deposit && money.rent === START_MONEY.rent;
+  const atStart = same(money, start.money);
   const saved = notebook.rooms.find((r) => sameRoom(r, room));
   const needsBook = !atStart || here.name !== start.here || room.area !== null || notebook.rooms.length > 0;
   useEffect(() => {
@@ -122,6 +129,11 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
   // 받는 동안에는 처음 견주던 동네를 그대로 둔다
   const there = spot(picked ?? widest(waiting ? start.sizes.filter((r) => dongs.includes(r.name)) : others, here.name)?.name ?? others[0]!.name);
 
+  // 재는 동안에는 앞서 잰 그림을 흐리게 남긴다
+  const drawing = useRef({ mine, there });
+  useEffect(() => { if (!waiting) drawing.current = { mine, there }; });
+  const shown = waiting ? drawing.current : { mine, there };
+
   const near = contracts?.get(here.name);
   const check = near ? checkRoom(near, room) : atStart && here.name === start.here ? start.check : null;
   const checks = useMemo(
@@ -134,9 +146,24 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
     setClaim(null);
     if (picked === place.name) setPicked(null);
   }
-  function pay(next: Partial<Money>) {
-    setMoney((now) => ({ ...now, ...next }));
+  function compare(name: string) {
+    setPicked(name);
     setClaim(null);
+  }
+  function pay(next: Partial<Money>) {
+    setPaid(({ money }) => ({ money: { ...money, ...next }, own: { ...money, ...next } }));
+    if (claim) setPicked(null);
+    setClaim(null);
+  }
+  /** 보던 동네와 AI가 월세를 말한 동네를 그 월세로 다시 잰다. 한 번 더 누르면 직접 넣은 돈으로 돌아온다. 보증금은 말하지 않은 답이 많아 1,000만 원으로 둔다. */
+  function measure(c: Checked) {
+    const again = c.id === claim?.id;
+    const next = again ? own ?? money : { ...money, deposit: 1000, rent: rentOf(c) };
+    const at = placeOf(c).name;
+    if (!again) setPicked(at === here.name ? null : at);
+    setPaid({ money: next, own });
+    setText({ deposit: String(next.deposit), rent: String(next.rent) });
+    setClaim(again ? null : c);
   }
   /** 지우고 다시 쓰는 동안에는 마지막 숫자로 재고, 칸을 떠나면 그 숫자를 되돌려 적는다. */
   function write(next: { deposit?: string; rent?: string }, done?: boolean) {
@@ -170,6 +197,9 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
   const why = reasons.length > 0 && `${reasons.join("고, ")}예요.`;
   const news = newsSince(since, weeks, notebook.rooms, (p) => byName.get(p)!.said);
   const told = claim ?? here.claim;
+  const about = claim ? placeOf(claim) : here;
+  const [byDong, byGu] = [true, false].map((yes) => picks.filter((c) => (c.range !== null && places.some((p) => p.href === c.placeHref && isDong(p.place))) === yes)) as [Checked[], Checked[]];
+  const measuring = claim && byDong.includes(claim) ? claim : null;
 
   return (
     <>
@@ -181,16 +211,16 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
               {news.length > 0 && <p><a href={genrankQuestion(Q_JACHI)}>GenRank.com</a>에 {dayName(week)} 주 답 {answers[0]}개가 나왔어요. 그중 {keep(news.map(newsLine).join(" "))}</p>}
             </div>
           )}
-          <h1 className="lead">{"내 월세로 AI가 말한 동네 방을 재 봐요"}</h1>
-          <p className="lead">밑줄 친 숫자와 동네를 바꿔 보세요.</p>
+          <h1 className="lead">{"AI가 말한 동네 방을 줄자로 재 봐요"}</h1>
+          <p className="lead">{measuring ? <>{keep(`월세는 AI가 말한 ${measuring.placeName} ${measuring.said}${rentOf(measuring) > measuring.range!.from ? "의 가운데예요" : "이에요"}.`)} <span className="then">밑줄 친 숫자를 내 돈으로 바꿔 보세요.</span></> : "밑줄 친 숫자와 동네를 바꿔 보세요."}</p>
           <RoomSentence text={text} onText={write} money={money} onHouse={(house) => pay({ house })} here={mine} there={there} waiting={waiting && (file.state === "error" ? "아직 못 쟀어요" : "재고 있어요")}
-            onHere={(name) => moveTo(byName.get(name)!)} onThere={setPicked} others={dongs.filter((n) => n !== here.name)}
+            onHere={(name) => moveTo(byName.get(name)!)} onThere={compare} others={dongs.filter((n) => n !== here.name)}
             names={<>
               <optgroup label="AI가 월세를 말한 동네">{places.filter((p) => p.claim).map(option)}</optgroup>
               <optgroup label="AI가 추천한 동네">{places.filter((p) => !p.claim).map(option)}</optgroup>
             </>} />
         </div>
-        <RoomDrawing here={mine} there={there} others={others} answers={sum(answers)} area={heard} onThere={setPicked} />
+        <RoomDrawing waiting={waiting} here={shown.mine} there={shown.there} others={others} answers={sum(answers)} area={heard} onThere={compare} />
         <div className="hero-result">
           {needsBook && file.state === "slow" && <SlowNotice>다 받으면 바로 재 볼게요.</SlowNotice>}
           {needsBook && file.state === "error" && <ErrorNotice onRetry={load}>넣은 숫자와 적어 둔 방은 그대로 있어요.</ErrorNotice>}
@@ -199,13 +229,28 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
             <button type="button" className="pick" onClick={save}>{saved ? "적어 둔 종이 보기" : "이 방 적어 두기"}</button>
             <SendRooms key={shareHash({ ...money, here: here.name, there: there.name })} money={money} here={mine} there={there} from={`서울에서 ${contracted} 맺고 신고한 계약의 가운데 값. ${SITE_NAME}`} />
           </div>
-          {why && <p className="read">{keep(why)}</p>}
+          {byDong.length > 0 && (
+            <div role="group" aria-labelledby="told-title" onPointerEnter={() => void load()}>
+              <h2 className="told-title" id="told-title">{byDong[0]!.week === week ? "AI가 말한 월세로 재 보기" : keep(`AI가 ${dayName(byDong[0]!.week)} 주에 말한 월세로 재 보기`)}</h2>
+              <ul className="picks told">
+                {byDong.map((c) => (
+                  <li key={c.id}><button type="button" className="pick" aria-pressed={c.id === claim?.id} onClick={() => measure(c)}>{c.placeName} {c.said}</button></li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {measuring ? <>
+            <GenRankSource week={measuring.week} model={measuring.model} question={Q_JACHI} />
+            <p className="read"><b>{keep(measuring.result)}</b> {keep(countedBy(measuring.verdict))}</p>
+          </> : why && <p className="read">{keep(why)}</p>}
           <p className="note" role="status">
-            {!saved ? "줄자 끝을 당겨도 견줄 동네가 바뀌어요."
+            {!saved ? (measuring && own && !same(own, money) ? "눌린 단추를 한 번 더 누르면 먼저 재던 돈으로 돌아와요." : "줄자 끝을 당겨도 견줄 동네가 바뀌어요.")
               : kept ? "적어 뒀어요. 이 기기에만 남고, 다음에 열어도 그대로 있어요."
               : "이 브라우저가 저장을 막고 있어서 화면을 닫으면 사라져요. 종이를 인쇄하거나 글로 복사해 두세요."}
           </p>
-          <p className="read">{keep(`AI 답은 ${weeks.length}주 동안 모은 ${sum(answers)}개예요. ${next}`)}</p>
+        </div>
+        <div className="hero-from">
+          <p className="read">{keep(`계약은 ${contracted} 맺고 신고한 것이에요. AI 답은 ${weeks.length}주 동안 모은 ${sum(answers)}개예요. ${next}`)}</p>
           <GenRankSource since={weeks.at(-1)} week={week} question={Q_JACHI} />
         </div>
       </div>
@@ -214,19 +259,18 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
         <div>
         <div className="field">
           <label htmlFor="room-area">본 방 넓이를 들었다면 (㎡)</label>
-          <input id="room-area" type="number" inputMode="decimal" min={1} max={areaMax} step="any" placeholder="예) 16" value={area} onChange={(e) => setArea(e.target.value)} />
+          <input id="room-area" type="number" inputMode="decimal" min={1} max={areaMax} step="any" value={area} onChange={(e) => setArea(e.target.value)} />
         </div>
         <p>
           {heard === null ? "넣으면 빨간 방이 내 방으로 바뀌고, 같은 돈으로 계약된 방 중 몇 건이 더 넓은지 나와요."
             : room.area === null ? `계약 자료에 ${areaMax}㎡보다 넓은 방이 없어서 견주지 않았어요.`
             : check?.kind === "share" && check.size ? keep(`같은 돈으로 계약된 ${here.name} 방 ${count(check.size.n)} 중 ${josa(count(check.size.wider), "은", "는")} 내 방보다 넓어요. 점선은 ${here.name} 방의 가운데 크기예요.`)
-            : !check ? "계약을 받으면 몇 건이 더 넓은지 나와요."
+            : !contracts ? "계약을 받으면 몇 건이 더 넓은지 나와요."
             : `${here.name}에는 같은 돈으로 신고된 계약이 적어서 견주지 않았어요.`}
         </p>
         </div>
         <div>
-          <p className="note">{keep(`${basis} 그중 같은 돈으로 계약된 ${HOUSE_NAMES[money.house]}의 가운데 크기예요.${waiting ? "" : ` ${josa(here.name, "은", "는")} ${count(mine.n)}, ${josa(there.name, "은", "는")} ${count(there.n)}이에요.`}`)} <a href="/how#size">재는 방법</a></p>
-          <p className="note">넣은 숫자는 서버로 보내지 않아요.</p>
+          <p className="note">{keep(`같은 돈으로 계약된 ${HOUSE_NAMES[money.house]}${waiting ? "" : ` ${here.name} ${count(mine.n)}, ${there.name} ${count(there.n)}`}의 가운데 크기예요. ${basis}`)} <a href="/how#size">재는 방법</a> 넣은 숫자는 서버로 보내지 않아요.</p>
           {children}
         </div>
       </div>
@@ -240,14 +284,14 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
           <p className="price-result">{keep(onTape.result)}</p>
           <p className="read">{keep(onTape.detail)}</p>
           <div className="asked">
-            <p>“사회초년생이 자취하기 좋은 동네 추천해 줘”라고 물었더니</p>
-            <Answer here={here} claim={told} weeks={weeks} />
+            <p>“사회초년생이 자취하기 좋은 동네 추천해 줘”{"\u2060라고 물었더니"}</p>
+            <Answer here={about} claim={told} weeks={weeks} />
           </div>
-          <p className="read">{keep(`${dayName(week)} 주에 ${josa(here.name, "을", "를")} 말한 AI 답은 ${answers[0]}개 중 ${here.said[0]}개예요.`)}</p>
-          <GenRankSource week={week} entity={here.entity} />
-          <h3 className="picks-title">AI가 말한 월세를 줄자에 올려 보기</h3>
-          <GenRankSource week={week} question={Q_JACHI} />
-          {[{ title: "구간으로 말한 곳", said: picks.filter(isBand) }, { title: "한 금액으로 말한 곳", said: picks.filter((c) => !isBand(c)) }].filter(({ said }) => said.length > 0).map(({ title, said }) => (
+          <p className="read">{keep(`${dayName(week)} 주에 ${josa(about.name, "을", "를")} 말한 AI 답은 ${answers[0]}개 중 ${about.said[0]}개예요.`)}</p>
+          <GenRankSource week={week} entity={about.entity} />
+          {byGu.length > 0 && <><h3 className="picks-title">AI가 말한 다른 월세를 줄자에 올려 보기</h3>
+          <GenRankSource week={week} question={Q_JACHI} /></>}
+          {[{ title: "구간으로 말한 곳", said: byGu.filter(isBand) }, { title: "한 금액으로 말한 곳", said: byGu.filter((c) => !isBand(c)) }].filter(({ said }) => said.length > 0).map(({ title, said }) => (
             <div key={title} role="group" aria-label={title}>
               <p className="note">{title}</p>
               <ul className="picks">

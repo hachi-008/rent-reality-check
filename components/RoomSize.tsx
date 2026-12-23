@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { drawCard } from "../lib/card.ts";
-import { shareHash, type Money, type Size, type SizeRow } from "../lib/size.ts";
+import { BED, DESK, fits, shareHash, type Money, type Size, type SizeRow } from "../lib/size.ts";
 import { HOUSES, type House } from "../lib/types.ts";
+import { MIN_CONTRACTS } from "../lib/verdict.ts";
 import { count, HOUSE_NAMES, josa, keep, pyeong, shortName, sizeLine } from "../lib/words.ts";
 import { Ticks } from "./Tape.tsx";
 
@@ -12,6 +13,7 @@ const METRES = 6;
 const side = (area: number) => Math.min(Math.sqrt(area), METRES);
 /** 1m가 어느 폭에서나 줄자의 1m와 같다. */
 const long = (metres: number) => `calc(${metres.toFixed(3)} * 100cqw / ${METRES})`;
+const share = ({ w, h }: typeof BED, area: number) => ({ width: `${(w / side(area) * 100).toFixed(1)}%`, height: `${(h / side(area) * 100).toFixed(1)}%` });
 const square = (area: number) => ({ width: long(side(area)), height: long(side(area)) });
 
 /** 제목 글꼴에 ㎡가 없어 본문 글꼴로 작게 붙인다. */
@@ -48,15 +50,16 @@ export function RoomSentence({ text, onText, money, onHouse, names, others, here
 }
 
 /** 두 방의 바닥을 겹쳐 놓고 노란 줄자로 잰다. 줄자 끝을 당기면 견줄 동네가 바뀐다. */
-export function RoomDrawing({ here, there, others, answers, area, onThere }: { here: Spot; there: Spot; others: SizeRow[]; answers: number; area: number | null; onThere: (name: string) => void }) {
-  const mine = area ? { name: "내 방", area, tail: "", lines: [bothUnits(area)] } : here.room && drawn(here, here.room, answers);
+export function RoomDrawing({ waiting, here, there, others, answers, area, onThere }: { waiting: boolean; here: Spot; there: Spot; others: SizeRow[]; answers: number; area: number | null; onThere: (name: string) => void }) {
+  const mine = area ? { name: "내 방", area, built: null, tail: "", lines: [bothUnits(area)] } : here.room && drawn(here, here.room, answers);
   const other = there.room && drawn(there, there.room, answers);
   const outer = mine && other ? (mine.area > other.area ? mine : other) : null;
-  // 빨간 방이 아주 조금 크면 흰 방에 덮여 테두리만 남는다. 그때는 다른 방을 이름표 붙인 검은 선으로만 겹친다
+  // 빨간 방이 아주 조금 크면 흰 방에 덮여 테두리만 남는다. 그때는 다른 방을 검은 선으로만 겹치고 이름은 그림 위에 둔다
   const lined = !area && mine && other && outer === mine && side(mine.area) - side(other.area) < 0.3;
   const inside = mine && other ? (outer === mine && !lined ? other : mine) : mine || other;
-  const above = lined ? null : outer;
+  const above = lined ? other : outer;
   const top = outer && long(side(outer.area));
+  const counted = [here, there].filter((r) => r.room).map((r) => count(r.n));
   const pulls = others.filter((r) => r.room).sort((a, b) => a.room!.area - b.room!.area || a.n - b.n);
   const end = side(there.room?.area ?? mine?.area ?? 0);
 
@@ -71,32 +74,46 @@ export function RoomDrawing({ here, there, others, answers, area, onThere }: { h
     const next = pulls[pulls.findIndex((r) => r.name === there.name) + by];
     if (next) onThere(next.name);
   }
-  return (
+  if (!mine && !other) return (
     <div className="measure">
+      <div className="rule" aria-hidden="true"><div className="blade" style={{ width: long(METRES) }}><Marks end={METRES} /></div></div>
+      <p className="counted">같은 돈으로 신고된 계약이 {MIN_CONTRACTS}건은 있어야 재요.</p>
+    </div>
+  );
+  return (
+    <div className={waiting ? "measure waiting" : "measure"}>
       <div className="floor" aria-hidden="true" style={top ? { marginTop: `max(0px, calc(var(--strip) - 96cqw + ${top}))` } : undefined}>
-        {other && <div className={lined ? "sq other front lined" : outer === mine && mine ? "sq other front" : "sq other"} style={square(other.area)}>{lined && <span className="tag">{shortName(other.name)} {bothUnits(other.area)}</span>}{inside === other && <Inside {...other} />}</div>}
-        {mine && <div className="sq own" style={square(mine.area)}>{inside === mine && <Inside {...mine} />}</div>}
+        {other && <div className={lined ? "sq other front lined" : outer === mine && mine ? "sq other front" : "sq other"} style={square(other.area)}>{lined && <Furniture area={other.area} />}{inside === other && <Inside {...other} />}</div>}
+        {mine && <div className="sq own" style={square(mine.area)}>{inside === mine && <Inside {...mine} bare={lined} />}</div>}
         {area && here.room && <div className={area < here.room.area ? "sq typical mine" : "sq typical"} style={square(here.room.area)}><span className="tag">{shortName(here.name)} {here.room.area}㎡</span></div>}
-        {above && <p className={above === mine ? "strip on" : "strip"} style={{ bottom: top! }}><b>{shortName(above.name)}</b> {bothUnits(above.area)}{above.tail && `, ${above.tail}`}</p>}
+        {above && <p className={above === mine ? "strip on" : "strip"} style={{ bottom: top! }}><b>{shortName(above.name)}</b> {bothUnits(above.area)}{lined && ", 검은 선"}{above.built && <span className={lined ? "wide" : undefined}>, {above.built}년쯤<span className="wide"> 지은 집</span></span>}{above.tail && <span className={lined ? "wide" : "tail"}>, {above.tail}</span>}</p>}
       </div>
       <div className="rule">
         <div className="blade" style={{ width: long(end) }}>
-          <div className="marks">
-            <Ticks from={0} to={METRES * 10} />
-            {Array.from({ length: METRES }, (_, i) => i < end - 0.2 && <span key={i} className={end - i < 0.4 ? "near" : undefined} style={{ left: long(i) }}>{i ? `${i}m` : 0}</span>)}
-          </div>
+          <Marks end={end} />
         </div>
         <input className="pull" type="range" min={0} max={METRES} step={0.01} value={end} disabled={pulls.length === 0} aria-label="줄자를 당겨 견줄 동네 바꾸기"
           aria-valuetext={there.room ? `${there.name} ${there.room.area}㎡` : "없음"} onChange={(e) => pullTo(Number(e.target.value))} onKeyDown={step} />
         <div className="case" style={{ left: long(end) }} />
       </div>
+      {counted.length > 0 && <p className="counted">신고된 계약 {counted.join("과 ")}의 가운데 크기예요.</p>}
     </div>
   );
 }
 
-const Inside = ({ name, lines }: { name: string; lines: string[] }) => <div className="inside"><b>{shortName(name)}</b>{lines.filter(Boolean).map((l) => <span key={l}>{keep(l)}</span>)}</div>;
+const Marks = ({ end }: { end: number }) => (
+  <div className="marks">
+    <Ticks from={0} to={METRES * 10} />
+    {Array.from({ length: METRES }, (_, i) => i < end - 0.2 && <span key={i} className={end - i < 0.4 ? "near" : undefined} style={{ left: long(i) }}>{i ? `${i}m` : 0}</span>)}
+  </div>
+);
+const Furniture = ({ area }: { area: number }) => fits(area) && <><span className="bed" style={share(BED, area)}>침대</span><span className="bed desk" style={share(DESK, area)}>책상</span></>;
+const Inside = ({ name, area, lines, bare }: { name: string; area: number; lines: string[]; bare?: boolean | null }) => <>
+  {!bare && <Furniture area={area} />}
+  <div className="inside"><b>{shortName(name)}</b>{lines.filter(Boolean).map((l) => <span key={l}>{keep(l)}</span>)}</div>
+</>;
 const drawn = ({ name, said }: Named, { area, built }: NonNullable<Size["room"]>, answers: number) =>
-  ({ name, area, tail: `AI 답 ${said}개`, lines: [`${bothUnits(area)}${built ? `, ${built}년쯤 지은 집` : ""}`, `AI 답 ${answers}개 중 ${said}개가 말한 동네`] });
+  ({ name, area, built, tail: `AI 답 ${said}개`, lines: [`${bothUnits(area)}${built ? `, ${built}년쯤 지은 집` : ""}`, `AI 답 ${answers}개 중 ${said}개가 말한 동네`] });
 const bothUnits = (area: number) => `${area}㎡(${pyeong(area)})`;
 
 /** 두 방 그림을 기기의 공유 창으로 보낸다. 공유 창이 없으면 그림을 보여 주고 글과 주소를 복사한다. */

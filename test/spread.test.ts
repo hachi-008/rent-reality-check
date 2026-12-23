@@ -1,7 +1,8 @@
+import type { Verdict } from "../lib/types.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { middleHalf } from "../lib/spread.ts";
-import { ageNote, josa, keep, monthSpan, nameIn, newsLine, percent, period, plain, rankLabel, won } from "../lib/words.ts";
+import { ageNote, josa, keep, monthSpan, nameIn, newsLine, percent, period, plain, rankLabel, won, countedBy } from "../lib/words.ts";
 
 test("가운데 절반", () => assert.deepEqual(middleHalf([50, 10, 40, 20, 30]), { from: 20, to: 40 }));
 
@@ -32,5 +33,13 @@ test("한 덩어리로 읽는 말은 줄이 갈라지지 않게 묶고, 다른 �
   const parts = (line: string) => keep(line).replaceAll("\u2060", "").split(" ").map((w) => w.replaceAll("\u00a0", "_"));
   assert.deepEqual(parts("보증금 2,000만 원에 새 월세 계약"), ["보증금_2,000만_원에", "새_월세", "계약"]);
   assert.deepEqual(parts("답은 6개 중 4개예요. 가운데 값은 월 60만 원"), ["답은", "6개_중_4개예요.", "가운데_값은", "월_60만_원"]);
+  assert.equal(keep("면적 26.4㎡"), "면적 26.4\u2060㎡");
   assert.deepEqual(parts("특약에 넣어 달라고 하면 한 달에 몇 %인지"), ["특약에", "넣어_달라고", "하면", "한_달에", "몇_%인지"]);
+});
+
+test("보증금을 맞춰 센 값과 월세만 보고 센 값을 다르게 적는다", () => {
+  assert.match(countedBy({ kind: "average", n: 1, mean: 1, villaMean: 1, atOrBelow: 1 }), /1,000만 원으로 맞춰/);
+  assert.match(countedBy({ kind: "band", converted: false } as Verdict), /보증금은 가리지 않고/);
+  assert.match(countedBy({ kind: "band", converted: true } as Verdict), /1,000만 원으로 맞춰/);
+  assert.equal(countedBy({ kind: "tooFew", n: 3 }), "");
 });
