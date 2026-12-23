@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>방 깔아 보기 시안</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+/* 버리는 시안: 카메라로 비추기와 걸어서 재기를 견준다 */
+:root{--y:#ffc914;--r:#c91d0c;--k:#17191a;--w:#e6eaea}
+*{box-sizing:border-box;margin:0}
+body{background:var(--w);color:var(--k);font:17px/1.55 "IBM Plex Sans KR",sans-serif;min-height:100dvh;overflow-x:hidden}
+h1,.big{font:400 34px/1.2 "Do Hyeon",sans-serif;word-break:keep-all}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;padding:0 16px;border:2px solid var(--k);background:none;border-radius:0}
+button[aria-pressed=true]{background:var(--k);color:#fff}
+.go{background:var(--y);font-weight:600;width:100%}
+.tabs{display:grid;grid-template-columns:1fr 1fr}
+.tabs button{border-width:0 0 2px}
+.pad{padding:22px 18px;display:grid;gap:18px}
+ol{padding-left:22px;display:grid;gap:6px}
+label{display:flex;align-items:end;gap:10px}
+input{width:92px;border:0;border-bottom:3px solid;background:none;font:400 32px/1.2 "Do Hyeon";text-align:left}
+.small{font-size:16px;color:#4b5254}
+#look-live{position:fixed;inset:0;background:#222}
+#look-live video,#look-live canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 12px 0}
+.top button{background:var(--w);border-color:var(--k);flex:1;padding:0 8px}
+.top button[aria-pressed=true]{background:var(--r);color:#fff}
+.foot{position:absolute;left:0;right:0;bottom:0;background:var(--w);padding:14px 18px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.foot .big{font-size:27px}
+#cross{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border:3px solid #fff;box-shadow:0 0 0 2px var(--k);border-radius:50%}
+#cross:after{content:"";position:absolute;left:16px;top:16px;width:6px;height:6px;background:#fff;box-shadow:0 0 0 2px var(--k)}
+.track{position:relative;height:150px;background:#fff;border:3px solid;border-left:0;overflow:hidden}
+.track i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--r)}
+.track b{position:absolute;bottom:0;height:46px;left:0;right:0;background:repeating-linear-gradient(90deg,var(--k) 0 2px,transparent 2px calc(100%/var(--m))) var(--y)}
+.end .track{background:var(--r)}
+[hidden]{display:none!important}
+</style></head><body>
+<div class="tabs"><button id="t-look" aria-pressed="true">시안 1 비춰 보기</button><button id="t-walk" aria-pressed="false">시안 2 걸어 보기</button></div>
+<section id="look" class="pad">
+ <h1>지금 있는 방에 봉천동 방을 깔아 봐요</h1>
+ <ol><li>벽에 등을 붙이고 서요.</li><li>휴대폰을 눈앞에 들고 맞은편 바닥을 비춰요.</li></ol>
+ <label>내 키 <input id="tall" type="number" inputmode="numeric" value="163"> cm</label>
+ <button class="go" id="cam">카메라로 비춰 보기</button>
+ <p class="small" id="look-msg">카메라 화면은 이 휴대폰 밖으로 나가지 않아요.</p>
+</section>
+<div id="look-live" hidden><video playsinline muted autoplay></video><canvas></canvas><div id="cross"></div>
+ <div class="top"><button data-i="0" aria-pressed="true">봉천동 19㎡</button><button data-i="1" aria-pressed="false">면목동 27㎡</button><button id="stop" style="flex:none">닫기</button></div>
+ <div class="foot"><p class="big" id="say" aria-live="polite"></p><p class="small" id="sub"></p><button class="go" id="mark">맞은편 벽 아래를 찍기</button></div></div>
+<section id="walk" class="pad" hidden>
+ <h1 id="w-say">벽에서 벽까지 걸어 봐요</h1>
+ <p id="w-sub">휴대폰을 들고 평소처럼 걸으면 걸음을 세요. 봉천동 방이 끝나는 곳에서 알려 드려요.</p>
+ <div class="track" id="track"><i></i><b></b></div>
+ <label>한 걸음 <input id="stride" type="number" inputmode="numeric" value="65"> cm</label>
+ <button class="go" id="w-go">걷기 시작</button>
+ <button id="w-tap" hidden>한 걸음 더하기</button>
+ <p class="small" id="w-log"></p>
+</section>
+<script>
+const $=s=>document.querySelector(s),ROOMS=[{name:"봉천동",area:19},{name:"면목동",area:27}],LONG=64,rad=Math.PI/180,HIGH=2.3;
+const side=r=>Math.sqrt(r.area),m=v=>v.toFixed(1)+"m";
+let room=ROOMS[0],R=null,yaw0=null,mine=null,aim=null;
+/* 기기 좌표 -> 땅 좌표 (W3C: Z(α) X(β) Y(γ)) */
+function matrix(a,b,g){const[ca,sa,cb,sb,cg,sg]=[a,b,g].flatMap(v=>[Math.cos(v*rad),Math.sin(v*rad)]);
+ return[[ca*cg-sa*sb*sg,-sa*cb,ca*sg+sa*sb*cg],[sa*cg+ca*sb*sg,ca*cb,sa*sg-ca*sb*cg],[-cb*sg,sb,cb*cg]]}
+const axis=(M,i,s)=>M.map(r=>r[i]*s);
+function heading(M){const c=axis(M,2,-1),u=axis(M,1,1),v=Math.hypot(c[0],c[1])>.35?c:u;return Math.atan2(v[0],v[1])}
+function toCam(p){const s=Math.sin(yaw0),c=Math.cos(yaw0),v=[p[0]*c+p[1]*s,-p[0]*s+p[1]*c,p[2]];return[0,1,2].map(i=>R[0][i]*v[0]+R[1][i]*v[1]+R[2][i]*v[2])}
+const eye=()=>Math.max(.8,(+$("#tall").value||163)/100*.93);
+function clip(P){const o=[],n=-.05;P.forEach((a,i)=>{const b=P[(i+1)%P.length],A=a[2]<n,B=b[2]<n;if(A)o.push(a);if(A!==B){const t=(n-a[2])/(b[2]-a[2]);o.push(a.map((v,k)=>v+(b[k]-v)*t))}});return o}
+const cv=$("canvas"),g=cv.getContext("2d");
+function draw(){if($("#look-live").hidden)return;requestAnimationFrame(draw);
+ const W=innerWidth,H=innerHeight,d=devicePixelRatio;if(cv.width!==W*d||cv.height!==H*d){cv.width=W*d;cv.height=H*d}
+ g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);if(!R||yaw0===null)return;
+ const v=$("video"),vw=v.videoWidth||9,vh=v.videoHeight||16,k=Math.max(W/vw,H/vh),f=Math.max(vw,vh)*k/2/Math.tan(LONG/2*rad),h=eye(),s=side(room);
+ const at=q=>[W/2+f*q[0]/-q[2],H/2-f*q[1]/-q[2]];
+ const face=(P,fill,line,w=3)=>{const q=clip(P.map(toCam)).map(at);if(q.length<3)return;g.beginPath();q.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(line){g.strokeStyle=line;g.lineWidth=w;g.stroke()}};
+ const F=(x0,y0,x1,y1)=>[[x0,y0,-h],[x1,y0,-h],[x1,y1,-h],[x0,y1,-h]];
+ const word=(t,p,size,color,dy=0)=>{const q=toCam(p);if(q[2]>-.1)return;const[x,y]=at(q);g.font=`${size}px "Do Hyeon"`;g.textAlign="center";g.fillStyle=color;g.fillText(t,x,y+dy)};
+ const S=s/2;
+ face([[-S,s,-h],[S,s,-h],[S,s,HIGH-h],[-S,s,HIGH-h]],"rgba(201,29,12,.30)","#fff",3);
+ for(const x of[-S,S])face([[x,0,-h],[x,s,-h],[x,s,HIGH-h],[x,0,HIGH-h]],"rgba(201,29,12,.18)","#fff",2);
+ face(F(-S,0,S,s),"rgba(201,29,12,.62)","#fff",4);
+ face(F(-S+.05,s-2.05,-S+1.05,s-.05),null,"#fff",2);word("침대",[-S+.55,s-1.05,-h],20,"#fff",6);
+ face(F(-.16,.3,.16,s),"#ffc914",null);
+ for(let y=.5;y<s;y+=.5)face(F(-.16,y-.012,y%1?0:.16,y+.012),"#17191a",null);
+ for(let y=1;y<s;y++)word(y+"m",[.42,y,-h],Math.min(30,60/y),"#fff",6);
+ word(room.name+" 방은 여기까지",[0,s,-h+.42],26,"#fff");
+ if(mine)face([[-3,mine-.03,-h],[3,mine-.03,-h],[3,mine+.03,-h],[-3,mine+.03,-h]],"#17191a","#fff",2);
+ const c=axis(R,2,-1);aim=c[2]<-.05?h*Math.hypot(c[0],c[1])/-c[2]:null;if(aim>15)aim=null;say()}
+let last="";function say(){const s=side(room);let a,b;
+ if(mine){const x=s-mine;a=Math.abs(x)<.15?`내 방이랑 ${room.name} 방 깊이가 비슷해요`:x>0?`${room.name} 방은 내 방보다 ${m(x)} 더 깊어요`:`${room.name} 방은 내 방보다 ${m(-x)} 짧아요`;b=`내 방 ${m(mine)}, ${room.name} ${m(s)} (정사각형으로 그렸을 때)`}
+ else{a=aim===null?"휴대폰을 바닥 쪽으로 조금 숙여요":`동그라미까지 ${m(aim)}`;b=`${room.name} ${room.area}㎡는 한 변이 ${m(s)}예요. 빨간 바닥이 그 방이에요.`}
+ if(a+b!==last){last=a+b;$("#say").textContent=a;$("#sub").textContent=b}$("#mark").textContent=mine?"다시 찍기":"맞은편 벽 아래를 찍기"}
+addEventListener("deviceorientation",e=>{if(e.beta===null)return;R=matrix(e.alpha||0,e.beta,e.gamma);if(yaw0===null)yaw0=heading(R)});
+async function allow(...T){for(const t of T)if(t&&t.requestPermission&&await t.requestPermission()!=="granted")throw Error("움직임 센서를 허용해야 볼 수 있어요.")}
+$("#cam").onclick=async()=>{const msg=$("#look-msg");try{await allow(window.DeviceOrientationEvent);
+ const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}}});
+ $("video").srcObject=s;yaw0=R?heading(R):null;mine=null;$("#look-live").hidden=false;draw();setTimeout(()=>{if(!R)$("#say").textContent="이 기기는 기울기를 알려 주지 않아요"},1500)}catch(e){msg.textContent=e.name==="NotAllowedError"?"카메라를 허용해야 볼 수 있어요.":e.message}};
+$("#stop").onclick=()=>{$("video").srcObject?.getTracks().forEach(t=>t.stop());$("#look-live").hidden=true};
+$("#mark").onclick=()=>{mine=mine?null:aim};cv.onclick=()=>{if(R)yaw0=heading(R)};
+document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{room=ROOMS[b.dataset.i];document.querySelectorAll("[data-i]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+/* 걷기 */
+let on=false,steps=0,taps=0,low=9.8,up=false,when=0,ended=false,log=[];
+const paint=()=>{const s=side(ROOMS[0]),st=(+$("#stride").value||65)/100,all=Math.ceil(s/st),n=steps+taps;$("#track").style.setProperty("--m",s*2);$("#track i").style.width=Math.min(100,n*st/s*100)+"%";
+ if(n>=all&&!ended){ended=true;navigator.vibrate?.([120,60,240])}
+ if(on){$("#w-say").textContent=ended?`${n}걸음, 봉천동 방은 끝났어요`:`${n}걸음, 봉천동 방은 ${all-n}걸음 더 남았어요`}
+ $("#walk").classList.toggle("end",ended);$("#w-log").textContent=on||n?`센서가 센 걸음 ${steps}, 손으로 더한 걸음 ${taps}`:""};
+addEventListener("devicemotion",e=>{const a=e.accelerationIncludingGravity;if(!on||!a||a.x===null)return;const v=Math.hypot(a.x,a.y,a.z),t=e.timeStamp;low+=(v-low)*.05;const x=v-low;
+ if(!up&&x>1.1&&t-when>330){up=true;when=t;steps++;paint()}else if(up&&x<.2)up=false});
+$("#w-go").onclick=async()=>{if(on){on=false;const s=side(ROOMS[0]),n=steps+taps,st=(+$("#stride").value||65)/100,x=Math.round((s-n*st)/st);$("#w-say").textContent=x>0?`봉천동 방은 여기서 ${x}걸음 더 가요`:x<0?`내 방이 봉천동 방보다 ${-x}걸음 더 깊어요`:"내 방이랑 봉천동 방 깊이가 비슷해요";$("#w-go").textContent="다시 걷기";$("#w-tap").hidden=true;return}
+ try{await allow(window.DeviceMotionEvent)}catch(e){$("#w-sub").textContent="센서를 못 써서 걸음을 직접 눌러 주세요."}
+ on=true;steps=taps=0;ended=false;low=9.8;$("#w-go").textContent="여기가 내 방 벽이에요";$("#w-tap").hidden=false;paint()};
+$("#w-tap").onclick=()=>{taps++;paint()};$("#stride").oninput=paint;paint();
+for(const k of["look","walk"])$("#t-"+k).onclick=()=>{for(const j of["look","walk"]){$("#"+j).hidden=j!==k;$("#t-"+j).setAttribute("aria-pressed",j===k)}};
+</script></body></html>
