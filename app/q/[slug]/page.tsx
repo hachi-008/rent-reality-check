@@ -42,7 +42,7 @@ export default async function Question({ params }: { params: Promise<{ slug: str
   return (
     <div className="in">
       <h1 className="page-title">{page.title}</h1>
-      <p className="read">AI에게 “{page.question}”라고 물은 답이에요. <a href={genrankQuestion(slug)}>GenRank.com 질문 원문</a></p>
+      <p className="read">AI에게 “{page.question}”라고 물은 답이에요. <a className="clause" href={genrankQuestion(slug)}>출처: GenRank.com 질문 원문</a></p>
       {slug === Q_JACHI && <p className="read">맞춰 본 계약은 {period(site.book.from, site.book.to)} 맺고 신고한 새 월세 계약이에요. {ageNote(site.book.to, site.week)} 평균은 보증금을 1,000만 원으로 맞춘 월세로 견줘요. <a href="/how">계산{"\u00a0"}방법</a></p>}
       {site.stale[slug] && <StaleNotice week={(slug === Q_LOAN ? site.loan : site.jachi)[0]!.week} reason={site.stale[slug]} />}
       {slug === Q_LOAN ? <LoanCheck answers={site.loan[0]!} models={site.models} /> : weeks.map(({ week, claims }) => (

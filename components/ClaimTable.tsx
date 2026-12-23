@@ -26,7 +26,7 @@ export function ClaimTable({ claims }: { claims: Checked[] }) {
               {i === 0 && (
                 <td rowSpan={same.length} className="words">
                   “{keep(c.quote)}”
-                  <p className="source">{c.model}, 측정{"\u00a0"}주{"\u00a0"}{c.week} <a href={genrankQuestion(Q_JACHI)}>GenRank.com 원문</a></p>
+                  <p className="source">{c.model}, 측정{"\u00a0"}주{"\u00a0"}{c.week} <a href={genrankQuestion(Q_JACHI)}>출처: GenRank.com 원문</a></p>
                 </td>
               )}
               <td className="big">{c.placeHref ? <a href={c.placeHref}>{c.placeName}</a> : c.placeName}</td>
@@ -48,7 +48,7 @@ export function PlaceClaims({ claims }: { claims: Checked[] }) {
         <div key={same[0]!.said}>
           <dt><p><span className="who">AI 말</span><b className="big">{same[0]!.said}</b></p><p><span className="who">계약</span><span><Outcome {...same[0]!} /></span></p></dt>
           {same.map((c) => (
-            <dd key={c.id}>“{keep(c.quote)}”<p className="source">{c.model}, 측정{"\u00a0"}주{"\u00a0"}{c.week} <a href={genrankQuestion(Q_JACHI)}>GenRank.com 원문</a></p></dd>
+            <dd key={c.id}>“{keep(c.quote)}”<p className="source">{c.model}, 측정{"\u00a0"}주{"\u00a0"}{c.week} <a href={genrankQuestion(Q_JACHI)}>출처: GenRank.com 원문</a></p></dd>
           ))}
         </div>
       ))}

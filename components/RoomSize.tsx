@@ -1,5 +1,6 @@
 "use client";
 
+import { genrankQuestion, Q_JACHI } from "../lib/site-info.ts";
 import { useState } from "react";
 import { drawCard } from "../lib/card.ts";
 import { BED, DESK, fits, shareHash, type Money, type Size, type SizeRow } from "../lib/size.ts";
@@ -96,7 +97,7 @@ export function RoomDrawing({ waiting, here, there, others, answers, area, onThe
           aria-valuetext={there.room ? `${there.name} ${there.room.area}㎡` : "없음"} onChange={(e) => pullTo(Number(e.target.value))} onKeyDown={step} />
         <div className="case" style={{ left: long(end) }} />
       </div>
-      {counted.length > 0 && <p className="counted">신고된 계약 {counted.join("과 ")}의 가운데 크기예요.</p>}
+      {counted.length > 0 && <p className="counted">신고된 계약 {counted.join("과 ")}의 가운데 크기예요. <span className="clause">AI 답 <a href={genrankQuestion(Q_JACHI)}>출처: GenRank.com</a></span></p>}
     </div>
   );
 }

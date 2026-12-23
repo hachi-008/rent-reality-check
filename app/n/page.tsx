@@ -17,7 +17,7 @@ export default async function Places() {
   return (
     <div className="in">
       <h1 className="page-title">AI가 말한 서울 자취 동네</h1>
-      <p className="read">{period(site.weeks.at(-1)!, site.week)} 매주 AI가 답한 동네예요. 많이 나온 순서이고, 좋은 순서가 아니에요. 보증금과 월세는 {period(site.book.from, site.book.to)} 맺고 신고한 새 월세 계약의 가운데 값이에요. {ageNote(site.book.to, site.week)} <a href={genrankQuestion(Q_JACHI)}>GenRank.com 질문 원문</a></p>
+      <p className="read">{period(site.weeks.at(-1)!, site.week)} 매주 AI가 답한 동네예요. 많이 나온 순서이고, 좋은 순서가 아니에요. 보증금과 월세는 {period(site.book.from, site.book.to)} 맺고 신고한 새 월세 계약의 가운데 값이에요. {ageNote(site.book.to, site.week)} <a className="clause" href={genrankQuestion(Q_JACHI)}>출처: GenRank.com 질문 원문</a></p>
       {site.stale[Q_JACHI] && <StaleNotice week={site.week} reason={site.stale[Q_JACHI]} />}
       <table className="claims places">
         <thead><tr><th scope="col">동네</th><th scope="col">말한 답</th><th scope="col">새 계약</th><th scope="col">보증금 (만&nbsp;원)</th><th scope="col">월세 (만&nbsp;원)</th></tr></thead>
