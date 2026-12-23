@@ -77,6 +77,14 @@ export function sizeLine(here: SizeRow, there: SizeRow, than = false): string {
   return `${start} ${size}고 ${newer === 0 ? `지은 해${wider === 0 ? "도" : "는"} 같아요` : `${Math.abs(newer)}년 더 ${newer < 0 ? "오래됐어요" : "새 건물이에요"}`}.`;
 }
 
+export const metres = (v: number) => `${v.toFixed(1)}m`;
+/** 깔아 본 방의 한 변이 다른 방보다 얼마나 긴지 */
+export function depthLine(name: string, side: number, than: string, thanSide: number): string {
+  const more = side - thanSide;
+  if (Math.abs(more) < 0.15) return `${name} 방은 ${than}이랑 한 변이 비슷해요`;
+  return `${name} 방은 ${than}보다 한 변이 ${metres(Math.abs(more))} ${more > 0 ? "길어요" : "짧아요"}`;
+}
+
 /** AI가 "가장 높다"고 했으면 높은 순서로, "가장 낮다"고 했으면 낮은 순서로 센다. */
 export function rankLabel(said: Said, { rank, of }: { rank: number; of: number }): string {
   const high = said.kind === "extreme" && said.end === "highest";

@@ -2,7 +2,7 @@
 
 import { genrankQuestion, Q_JACHI } from "../lib/site-info.ts";
 import { useState } from "react";
-import { drawCard } from "../lib/card.ts";
+import { drawCard, fonts } from "../lib/card.ts";
 import { BED, DESK, fits, shareHash, type Money, type Size, type SizeRow } from "../lib/size.ts";
 import { HOUSES, type House } from "../lib/types.ts";
 import { MIN_CONTRACTS } from "../lib/verdict.ts";
@@ -51,7 +51,7 @@ export function RoomSentence({ text, onText, money, onHouse, names, others, here
 }
 
 /** 두 방의 바닥을 겹쳐 놓고 노란 줄자로 잰다. 줄자 끝을 당기면 견줄 동네가 바뀐다. */
-export function RoomDrawing({ waiting, here, there, others, answers, area, onThere }: { waiting: boolean; here: Spot; there: Spot; others: SizeRow[]; answers: number; area: number | null; onThere: (name: string) => void }) {
+export function RoomDrawing({ waiting, here, there, others, answers, area, onThere, children }: { waiting: boolean; here: Spot; there: Spot; others: SizeRow[]; answers: number; area: number | null; onThere: (name: string) => void; /** 줄자 바로 아래에 둘 단추 */ children?: React.ReactNode }) {
   const mine = area ? { name: "내 방", area, built: null, tail: "", lines: [bothUnits(area)] } : here.room && drawn(here, here.room, answers);
   const other = there.room && drawn(there, there.room, answers);
   const outer = mine && other ? (mine.area > other.area ? mine : other) : null;
@@ -97,6 +97,7 @@ export function RoomDrawing({ waiting, here, there, others, answers, area, onThe
           aria-valuetext={there.room ? `${there.name} ${there.room.area}㎡` : "없음"} onChange={(e) => pullTo(Number(e.target.value))} onKeyDown={step} />
         <div className="case" style={{ left: long(end) }} />
       </div>
+      {children}
       {counted.length > 0 && <p className="counted">신고된 계약 {counted.join("과 ")}의 가운데 크기예요. <span className="clause">AI 답 <a href={genrankQuestion(Q_JACHI)}>출처: GenRank.com</a></span></p>}
     </div>
   );
@@ -117,44 +118,50 @@ const drawn = ({ name, said }: Named, { area, built }: NonNullable<Size["room"]>
   ({ name, area, built, tail: `AI 답 ${said}개`, lines: [`${bothUnits(area)}${built ? `, ${built}년쯤 지은 집` : ""}`, `AI 답 ${answers}개 중 ${said}개가 말한 동네`] });
 const bothUnits = (area: number) => `${area}㎡(${pyeong(area)})`;
 
-/** 두 방 그림을 기기의 공유 창으로 보낸다. 공유 창이 없으면 그림을 보여 주고 글과 주소를 복사한다. */
+export type Sent = { src: string; text: string; copied: boolean };
+
+/** 그림을 기기의 공유 창으로 보낸다. 공유 창이 없으면 글을 복사하고, 화면에 보여 줄 그림을 돌려준다. */
+export async function sendPicture(blob: Blob, name: string, text: string): Promise<Sent | null> {
+  const file = new File([blob], name, { type: "image/png" });
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], text });
+      return null;
+    } catch (e) {
+      // 공유 창을 그냥 닫은 것은 오류가 아니다
+      if ((e as Error).name === "AbortError") return null;
+    }
+  }
+  // http나 앱 안 브라우저에는 클립보드가 없다
+  const copied = await (navigator.clipboard?.writeText(text).then(() => true, () => false) ?? false);
+  return { src: URL.createObjectURL(blob), text, copied };
+}
+export const SentPicture = ({ sent, alt, height }: { sent: Sent; alt: string; height?: number }) => <>
+  <p>{sent.copied ? "글과 주소를 복사했어요." : "아래 글을 길게 눌러 복사하세요."} 그림은 길게 누르거나 마우스 오른쪽 단추로 저장하세요. 주소에는 보증금과 월세가 들어 있어요.</p>
+  {!sent.copied && <textarea className="message" readOnly aria-label="보낼 글" rows={4} value={sent.text} onFocus={(e) => e.target.select()} />}
+  <img src={sent.src} alt={alt} width={240} height={height} />
+</>;
+
+/** 두 방 그림을 보낸다. 공유 창이 없으면 단추 아래에 그림을 보여 준다. */
 export function SendRooms({ money, here, there, from }: { money: Money; here: SizeRow; there: SizeRow; from: string }) {
-  const [card, setCard] = useState<{ src: string; text: string; copied: boolean } | null>(null);
+  const [card, setCard] = useState<Sent | null>(null);
   const [failed, setFailed] = useState(false);
   async function send() {
     const text = `${money.deposit}에 ${money.rent}이면 ${HOUSE_NAMES[money.house]} 방이 ${josa(here.name, "은", "는")} ${here.room!.area}㎡, ${josa(there.name, "은", "는")} ${there.room!.area}㎡래. 네 보증금이랑 월세도 넣어 봐.\n${location.origin}/${shareHash({ ...money, here: here.name, there: there.name })}`;
     setFailed(false);
     try {
-      const css = getComputedStyle(document.body);
-      const blob = await drawCard({ ...money, here, there, from, font: { title: css.getPropertyValue("--font-title"), body: css.getPropertyValue("--font-body") } });
-      const file = new File([blob], "같은 돈 다른 방.png", { type: "image/png" });
-      if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-        try {
-          return await navigator.share({ files: [file], text });
-        } catch (e) {
-          // 공유 창을 그냥 닫은 것은 오류가 아니다
-          if ((e as Error).name === "AbortError") return;
-        }
-      }
-      // http나 앱 안 브라우저에는 클립보드가 없다
-      const copied = await (navigator.clipboard?.writeText(text).then(() => true, () => false) ?? false);
-      setCard({ src: URL.createObjectURL(blob), text, copied });
+      const sent = await sendPicture(await drawCard({ ...money, here, there, from, font: fonts() }), "같은 돈 다른 방.png", text);
+      if (sent) setCard(sent);
     } catch {
       setFailed(true);
     }
   }
   return (
     <>
-      <button type="button" className="pick send" disabled={!here.room || !there.room} onClick={send}>친구에게 그림 보내기</button>
+      <button type="button" className="pick" disabled={!here.room || !there.room} onClick={send}>친구에게 그림 보내기</button>
       <div className="sent" role="status">
         {failed && <p>이 브라우저에서는 그림을 만들지 못했어요.</p>}
-        {card && (
-          <>
-            <p>{card.copied ? "글과 주소를 복사했어요." : "아래 글을 길게 눌러 복사하세요."} 그림은 오른쪽 단추나 길게 눌러 저장하세요. 주소에는 보증금과 월세가 들어 있어요.</p>
-            {!card.copied && <textarea className="message" readOnly aria-label="보낼 글" rows={4} value={card.text} onFocus={(e) => e.target.select()} />}
-            <img src={card.src} alt={sizeLine(here, there)} width={240} height={300} />
-          </>
-        )}
+        {card && <SentPicture sent={card} alt={sizeLine(here, there)} height={300} />}
       </div>
     </>
   );

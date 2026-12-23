@@ -10,6 +10,7 @@ import type { Checked } from "../lib/view.ts";
 import { count, countedBy, dayName, HOUSE_NAMES, josa, keep, newsLine, percent, roomLines, shortName, sizeLine, won } from "../lib/words.ts";
 import { ErrorNotice } from "./ErrorNotice.tsx";
 import { GenRankSource } from "./GenRankSource.tsx";
+import { LayRoom } from "./LayRoom.tsx";
 import { RoomPaper, sheetId } from "./RoomPaper.tsx";
 import { RoomDrawing, RoomSentence, SendRooms, units } from "./RoomSize.tsx";
 import { SlowNotice } from "./SlowNotice.tsx";
@@ -187,6 +188,13 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
     }
     change((n) => ({ ...n, seenWeek: week, rooms: [{ ...room, id: Date.now().toString(36), fee: null, visit: null, done: [] }, ...n.rooms] }));
   }
+  /** 재 온 넓이를 본 방 넓이 칸에 넣고 그 칸으로 간다. */
+  function hear(measured: number) {
+    setArea(String(measured));
+    const box = document.getElementById("room-area")!;
+    box.scrollIntoView({ block: "center" });
+    box.focus({ preventScroll: true });
+  }
   /** 고른 동네는 짧게, 목록에서는 이름을 다 보여 준다. */
   const option = ({ name }: RoomPlace) => <option key={name} value={name}>{name === here.name ? shortName(name) : name}</option>;
   // 두 동네가 왜 나왔는지. 직접 고른 동네는 말하지 않는다
@@ -211,8 +219,8 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
               {news.length > 0 && <p><a href={genrankQuestion(Q_JACHI)}>GenRank.com</a>에 {dayName(week)} 주 답 {answers[0]}개가 나왔어요. 그중 {keep(news.map(newsLine).join(" "))}</p>}
             </div>
           )}
-          <h1 className="lead">{"AI가 말한 동네 방을 줄자로 재 봐요"}</h1>
-          <p className="lead">{measuring ? <>{keep(`월세는 AI가 말한 ${measuring.placeName} ${measuring.said}${rentOf(measuring) > measuring.range!.from ? "의 가운데예요" : "이에요"}.`)} <span className="then">밑줄 친 숫자를 내 돈으로 바꿔 보세요.</span></> : "밑줄 친 숫자와 동네를 바꿔 보세요."}</p>
+          <h1 className="lead">{"AI가 말한 동네 방을 내 방에 깔아 봐요"}</h1>
+          <p className="lead">{measuring ? "밑줄 친 숫자를 내 돈으로 바꿔 보세요." : "밑줄 친 숫자와 동네를 바꿔 보세요."}</p>
           <RoomSentence text={text} onText={write} money={money} onHouse={(house) => pay({ house })} here={mine} there={there} waiting={waiting && (file.state === "error" ? "아직 못 쟀어요" : "재고 있어요")}
             onHere={(name) => moveTo(byName.get(name)!)} onThere={compare} others={dongs.filter((n) => n !== here.name)}
             names={<>
@@ -220,7 +228,9 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
               <optgroup label="AI가 추천한 동네">{places.filter((p) => !p.claim).map(option)}</optgroup>
             </>} />
         </div>
-        <RoomDrawing waiting={waiting} here={shown.mine} there={shown.there} others={others} answers={sum(answers)} area={heard} onThere={compare} />
+        <RoomDrawing waiting={waiting} here={shown.mine} there={shown.there} others={others} answers={sum(answers)} area={heard} onThere={compare}>
+          <LayRoom money={money} here={mine} there={there} onArea={hear} />
+        </RoomDrawing>
         <div className="hero-result">
           {needsBook && file.state === "slow" && <SlowNotice>다 받으면 바로 재 볼게요.</SlowNotice>}
           {needsBook && file.state === "error" && <ErrorNotice onRetry={load}>넣은 숫자와 적어 둔 방은 그대로 있어요.</ErrorNotice>}
@@ -240,6 +250,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
             </div>
           )}
           {measuring ? <>
+            <p className="read">{keep(`지금은 AI가 말한 ${measuring.placeName} ${measuring.said}${rentOf(measuring) > measuring.range!.from ? `의 가운데인 ${won(rentOf(measuring))}` : ""}으로 재고 있어요.`)}</p>
             <GenRankSource week={measuring.week} model={measuring.model} question={Q_JACHI} />
             <p className="read"><b>{keep(measuring.result)}</b> {keep(countedBy(measuring.verdict))}</p>
           </> : why && <p className="read">{keep(why)}</p>}
@@ -264,13 +275,13 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
         <p>
           {heard === null ? "넣으면 빨간 방이 내 방으로 바뀌고, 같은 돈으로 계약된 방 중 몇 건이 더 넓은지 나와요."
             : room.area === null ? `계약 자료에 ${areaMax}㎡보다 넓은 방이 없어서 견주지 않았어요.`
-            : check?.kind === "share" && check.size ? keep(`같은 돈으로 계약된 ${here.name} 방 ${count(check.size.n)} 중 ${josa(count(check.size.wider), "은", "는")} 내 방보다 넓어요. 점선은 ${here.name} 방의 가운데 크기예요.`)
+            : check?.kind === "share" && check.size ? keep(`같은 돈으로 계약된 ${here.name} 방 ${check.size.wider === check.size.n ? `${count(check.size.n)}이 모두` : `${count(check.size.n)} 중 ${josa(count(check.size.wider), "은", "는")}`} 내 방보다 넓어요. 점선은 ${here.name} 방의 가운데 크기예요.`)
             : !contracts ? "계약을 받으면 몇 건이 더 넓은지 나와요."
             : `${here.name}에는 같은 돈으로 신고된 계약이 적어서 견주지 않았어요.`}
         </p>
         </div>
         <div>
-          <p className="note">{keep(`같은 돈으로 계약된 ${HOUSE_NAMES[money.house]}${waiting ? "" : ` ${here.name} ${count(mine.n)}, ${there.name} ${count(there.n)}`}의 가운데 크기예요. ${basis}`)} <a href="/how#size">재는 방법</a> 넣은 숫자는 서버로 보내지 않아요.</p>
+          <p className="note">{keep(`같은 돈으로 계약된 ${HOUSE_NAMES[money.house]}${waiting ? "" : ` ${here.name} ${count(mine.n)}, ${there.name} ${count(there.n)}`}의 가운데 크기예요. ${basis}`)} 넣은 숫자는 서버로 보내지 않아요. <a href="/how#size">재는 방법</a></p>
           {children}
         </div>
       </div>

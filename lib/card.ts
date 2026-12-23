@@ -2,10 +2,18 @@ import { BED, DESK, fits, type SizeRow } from "./size.ts";
 import type { House } from "./types.ts";
 import { HOUSE_NAMES, josa, pyeong } from "./words.ts";
 
-const INK = "#17191a", RED = "#c91d0c", TAPE = "#ffc914";
+export const INK = "#17191a", RED = "#c91d0c", TAPE = "#ffc914";
 export const CARD = { width: 1080, height: 1350 };
 
 type Card = { house: House; deposit: number; rent: number; here: SizeRow; there: SizeRow; from: string; font: { title: string; body: string } };
+
+/** 캔버스에는 CSS 변수를 바로 쓸 수 없어 글꼴 이름을 꺼내 쓴다. */
+export function fonts() {
+  const css = getComputedStyle(document.body);
+  return { title: css.getPropertyValue("--font-title"), body: css.getPropertyValue("--font-body") };
+}
+export const png = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob>((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("그림을 만들지 못했어요"))), "image/png"));
 
 /** 친구에게 보낼 그림. 넣은 숫자가 밖으로 나가지 않게 브라우저 안에서 그린다. */
 export async function drawCard({ house, deposit, rent, here, there, from, font }: Card): Promise<Blob> {
@@ -68,5 +76,5 @@ export async function drawCard({ house, deposit, rent, here, there, from, font }
   for (let i = 0; 60 + i * metre < end - 60; i++) text(i ? `${i}m` : "0", 60 + i * metre - (i ? 26 : -8), floor + 92, 42);
   g.fillRect(end - 6, floor - 6, 56, 126);
   text(from, 60, 1322, 30, "#474e50", font.body);
-  return new Promise((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("그림을 만들지 못했어요"))), "image/png"));
+  return png(canvas);
 }
