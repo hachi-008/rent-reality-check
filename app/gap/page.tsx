@@ -3,7 +3,7 @@ import { ClaimTable } from "../../components/ClaimTable.tsx";
 import { GapTape, GapTitle } from "../../components/GapTape.tsx";
 import { GenRankSource } from "../../components/GenRankSource.tsx";
 import { StaleNotice } from "../../components/StaleNotice.tsx";
-import { gapHeadline, gapLines, gapRows, guLines, guMentions } from "../../lib/gap.ts";
+import { areaLines, gapHeadline, gapLines, gapRows, guLines, guMentions } from "../../lib/gap.ts";
 import { getSite } from "../../lib/load.ts";
 import { genrankEntity, Q_JACHI } from "../../lib/site-info.ts";
 import { guRanking, MIN_CONTRACTS } from "../../lib/verdict.ts";
@@ -20,7 +20,9 @@ export default async function Gap() {
   const site = await getSite();
   const rows = gapRows(site.claims);
   const claims = rows.flatMap((r) => r.claims);
-  const answers = site.jachi.reduce((a, w) => a + w.answers.length, 0);
+  const texts = site.jachi.flatMap((w) => w.answers.map((a) => a.text));
+  const answers = texts.length;
+  const [noArea, areaCount] = areaLines(texts, site.claims);
   const mentions = guMentions(site.places, guRanking(site.book));
   const [mostSaid, cheaper] = guLines(mentions, answers);
   const source = <GenRankSource since={site.weeks.at(-1)} week={site.week} question={Q_JACHI} />;
@@ -37,6 +39,13 @@ export default async function Gap() {
         <p className="read">{keep(`계약은 ${period(site.book.from, site.book.to)} 맺고 신고한 새 월세 계약이에요. ${ageNote(site.book.to, site.week)}`)}</p>
         <p style={{ marginTop: 8 }}><a href="/">내가 본 방도 대 보기</a></p>
       </div>
+
+      <section className="in section">
+        <h2>{keep(noArea)}</h2>
+        <p className="read">{keep(`${areaCount} 같은 돈으로 몇 ㎡를 빌릴 수 있는지는 신고된 계약으로 재 볼 수 있어요.`)}</p>
+        <p><a href="/">내 돈으로 방 크기 재 보기</a></p>
+        {source}
+      </section>
 
       <section className="in section">
         <h2>{keep(mostSaid)}</h2>

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { pack } from "../lib/contracts.ts";
-import { gapAxis, gapHeadline, gapLines, gapRows, guLines, guMentions, side, type GapRow, type GuMention } from "../lib/gap.ts";
+import { areaLines, gapAxis, gapHeadline, gapLines, gapRows, guLines, guMentions, side, type GapRow, type GuMention } from "../lib/gap.ts";
 import { Q_JACHI } from "../lib/site-info.ts";
 import type { ContractBook, DongKey, GenRankSnapshot } from "../lib/types.ts";
 import { guRanking } from "../lib/verdict.ts";
@@ -71,4 +71,10 @@ test("가장 많이 말한 구보다 월세가 낮은 구를 적게 말한 순�
   ]);
   assert.match(guLines([m("노원구", 44, 2), m("관악구", 55, 60)], 66)[1], /1곳이에요\. 말한 답은 노원구 2개예요/);
   assert.match(guLines([m("노원구", 44, 60), m("관악구", 55, 2)], 66)[1], /노원구는 월세 가운데 값이 가장 낮은 구/);
+});
+
+test("넓이는 ㎡나 평이 숫자와 함께 적힌 답만 세고, 같은 답의 월세는 한 번만 센다", () => {
+  const texts = ["전용 6평 안팎 원룸", "3~4평 방", "33㎡ 이하", "8월 평균 월세 50만 원", "상위 10 평균", "방이 넓은 편"];
+  const claims = [{ week: "2026-12-20", model: "가" }, { week: "2026-12-20", model: "가" }, { week: "2026-12-13", model: "가" }];
+  assert.deepEqual(areaLines(texts, claims), ["AI 답 6개 중 방 넓이를 적은 답은 3개예요", "동네 월세를 금액으로 말한 답은 2개예요. 넓이는 ㎡나 평이 적힌 답을 모두 셌어요."]);
 });

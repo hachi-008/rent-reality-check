@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { gapRows, side } from "../lib/gap.ts";
+import { areaLines, gapRows, side } from "../lib/gap.ts";
 import { checkRoom, type Room } from "../lib/room.ts";
 import { isDong, newestTold, opening, rankOf, START_MONEY, startSizes } from "../lib/size.ts";
 import type { ContractBook, GenRankSnapshot } from "../lib/types.ts";
@@ -30,6 +30,9 @@ test("README의 숫자는 저장본을 다시 센 값과 같다", () => {
   has(`${money.deposit}에 ${money.rent}이면 AI가 가장 많이 말한 ${here.name}은 ${here.room!.area}㎡, ${there.name}은 ${there.room!.area}㎡`);
   has(`${there.name} 쪽이 ${here.room!.built! - there.room!.built!}년 더 오래된 집`);
 
+  const [noArea, rents] = areaLines(site.jachi.flatMap((w) => w.answers.map((a) => a.text)), site.claims);
+  const [total, area] = noArea.match(/\d+/g)!;
+  has(`답 ${total}개 중 동네 월세를 금액으로 말한 답은 ${rents.match(/\d+/)![0]}개이고, 방 넓이를 ㎡나 평으로 적은 답은 ${area}개입니다`);
   const said = (name: string) => site.places.find((p) => p.name === name)!.answers.length;
   has(`${here.name}은 답 ${site.jachi.reduce((a, w) => a + w.answers.length, 0)}개 중 ${said(here.name)}개에 나옵니다`);
   has(`${there.name}은 답 ${said(there.name)}개에만 나오는데, ${money.deposit}에 ${money.rent}로 계약된 방이 ${here.name}보다 ${Math.round(there.room!.area - here.room!.area)}㎡ 넓습니다`);
