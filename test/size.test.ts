@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readShared, sameMoney, shareHash, sizeOf, startSizes, widerThan, widest, type SizeRow, rentOf, opening, fits } from "../lib/size.ts";
+import { readShared, sameMoney, shareHash, sizeOf, startSizes, widerThan, widest, rankOf, type SizeRow, rentOf, opening, fits } from "../lib/size.ts";
 import type { Contract, House, Place } from "../lib/types.ts";
-import { sizeLine } from "../lib/words.ts";
+import { rankLine, sizeLine } from "../lib/words.ts";
 
 const home = (rent: number, area = 20, more: Partial<Contract> = {}): Contract => ({ deposit: 1000, rent, area, house: "단독다가구", built: 2000, floor: 2, ...more });
 const money = { house: "단독다가구" as House, deposit: 1000, rent: 50 };
@@ -87,4 +87,14 @@ test("처음 화면은 AI가 월세를 말한 동을 그 돈으로 재고, 계�
 
 test("침대와 책상은 한 벽에 나란히 놓을 수 있을 때만 그린다", () => {
   assert.deepEqual([fits(11.5), fits(11.6)], [false, true]);
+});
+
+test("좁은 편인지 넓은 편인지는 같은 돈 계약이 30건 이상인 동 다섯 곳부터 말한다", () => {
+  const rows = [row("가동", 40, 18), row("나동", 40, 18), row("다동", 40, 19), row("라동", 40, 25), row("마동", 40, 30), row("바동", 29, 10), row("사동", 5, null)];
+  assert.deepEqual(rankOf(rows, "다동"), { narrow: 3, wide: 3, of: 5 });
+  assert.equal(rankOf(rows, "바동"), null);
+  assert.equal(rankOf(rows.slice(1), "다동"), null);
+  assert.equal(rankLine("다동", rankOf(rows, "다동")!, true), "AI가 가장 많이 말한 다동은 같은 돈이면 동\u00a05곳 중 3번째로 방이 좁아요. 계약이 30건 이상인 곳만 셌어요.");
+  assert.equal(rankLine("가동", rankOf(rows, "가동")!, false), "가동은 같은 돈이면 동\u00a05곳 중 방이 가장 좁아요. 계약이 30건 이상인 곳만 셌어요.");
+  assert.equal(rankLine("라동", rankOf(rows, "라동")!, false), "라동은 같은 돈이면 동\u00a05곳 중 2번째로 방이 넓어요. 계약이 30건 이상인 곳만 셌어요.");
 });

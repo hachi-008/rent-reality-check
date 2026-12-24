@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { gapRows, side } from "../lib/gap.ts";
 import { checkRoom, type Room } from "../lib/room.ts";
-import { newestTold, opening } from "../lib/size.ts";
+import { isDong, newestTold, opening, rankOf, START_MONEY, startSizes } from "../lib/size.ts";
 import type { ContractBook, GenRankSnapshot } from "../lib/types.ts";
 import { contractsFor, convertedRent, histogram, wolse } from "../lib/verdict.ts";
 import { build } from "../lib/view.ts";
@@ -29,6 +29,17 @@ test("README의 숫자는 저장본을 다시 센 값과 같다", () => {
   assert.match(claim.quote, /가능하다/);
   has(`${money.deposit}에 ${money.rent}이면 AI가 가장 많이 말한 ${here.name}은 ${here.room!.area}㎡, ${there.name}은 ${there.room!.area}㎡`);
   has(`${there.name} 쪽이 ${here.room!.built! - there.room!.built!}년 더 오래된 집`);
+
+  const said = (name: string) => site.places.find((p) => p.name === name)!.answers.length;
+  has(`${here.name}은 답 ${site.jachi.reduce((a, w) => a + w.answers.length, 0)}개 중 ${said(here.name)}개에 나옵니다`);
+  has(`${there.name}은 답 ${said(there.name)}개에만 나오는데, ${money.deposit}에 ${money.rent}로 계약된 방이 ${here.name}보다 ${Math.round(there.room!.area - here.room!.area)}㎡ 넓습니다`);
+  has(`답 ${said("화곡동")}개에 나온 화곡동은 넓은 쪽입니다`);
+  for (const rent of [35, 40, 45, 50, 55, 60]) {
+    const dongs = startSizes(site, { ...START_MONEY, rent }).sizes.filter((_, i) => isDong(site.places[i]!.place));
+    assert.ok(rankOf(dongs, here.name)!.narrow <= 4, `월세 ${rent}만 원에서 ${here.name}이 좁은 쪽 4번째 안이 아니다`);
+    const wide = rankOf(dongs, "화곡동");
+    assert.ok(!wide || wide.wide < wide.narrow, `월세 ${rent}만 원에서 화곡동이 넓은 쪽이 아니다`);
+  }
 
   const room: Room = { place: "봉천동", house: "단독다가구", deposit: 2000, rent: 68, area: null };
   const check = checkRoom(contractsFor(book, site.places.find((p) => p.name === room.place)!.place), room);

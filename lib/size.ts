@@ -43,6 +43,15 @@ export function widest(rows: SizeRow[], except: string): SizeRow | undefined {
   return measured.find((r) => r.n >= ENOUGH) ?? measured[0];
 }
 
+export type Rank = { narrow: number; wide: number; of: number };
+/** 같은 돈 계약이 충분한 동네끼리 견줘 좁은 쪽과 넓은 쪽에서 몇 번째인지. 몇 곳 안 되면 말하지 않는다. */
+export function rankOf(rows: SizeRow[], name: string): Rank | null {
+  const areas = rows.flatMap((r) => (r.room && r.n >= ENOUGH ? { name: r.name, area: r.room.area } : []));
+  const own = areas.find((r) => r.name === name);
+  if (!own || areas.length < 5) return null;
+  return { narrow: 1 + areas.filter((r) => r.area < own.area).length, wide: 1 + areas.filter((r) => r.area > own.area).length, of: areas.length };
+}
+
 /** 동 하나로 풀리는 곳. 구와 여러 동을 묶은 곳은 견줄 동네로 쓰지 않는다. */
 export const isDong = (place: Place) => place.scope === "dongs" && place.dongs.length === 1;
 

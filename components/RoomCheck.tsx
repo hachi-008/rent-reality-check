@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { checkRoom, newsSince, sameRoom, type Room, type RoomCheck as Checkup } from "../lib/room.ts";
 import { genrankQuestion, Q_JACHI, SITE_NAME } from "../lib/site-info.ts";
-import { ENOUGH, isDong, readShared, rentOf, shareHash, sizeOf, START_MONEY, widest, type Money, type SizeRow } from "../lib/size.ts";
+import { ENOUGH, isDong, rankOf, readShared, rentOf, shareHash, sizeOf, START_MONEY, widest, type Money, type SizeRow } from "../lib/size.ts";
 import type { Place, House } from "../lib/types.ts";
 import { contractsFor, convertedRent, histogram, wolse } from "../lib/verdict.ts";
 import type { Checked } from "../lib/view.ts";
-import { count, countedBy, dayName, HOUSE_NAMES, josa, keep, newsLine, percent, roomLines, shortName, sizeLine, won } from "../lib/words.ts";
+import { count, countedBy, dayName, HOUSE_NAMES, josa, keep, newsLine, percent, rankLine, roomLines, shortName, sizeLine, won } from "../lib/words.ts";
 import { ErrorNotice } from "./ErrorNotice.tsx";
 import { GenRankSource } from "./GenRankSource.tsx";
 import { LayRoom } from "./LayRoom.tsx";
@@ -198,8 +198,9 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
   /** 고른 동네는 짧게, 목록에서는 이름을 다 보여 준다. */
   const option = ({ name }: RoomPlace) => <option key={name} value={name}>{name === here.name ? shortName(name) : name}</option>;
   // 두 동네가 왜 나왔는지. 직접 고른 동네는 말하지 않는다
+  const rank = waiting ? null : rankOf(sizes.filter((r) => dongs.includes(r.name)), here.name);
   const reasons = waiting ? [] : [
-    ...(here.name === start.here ? [`${josa(here.name, "은", "는")} AI가 가장 많이 말한 동네`] : []),
+    ...(!rank && here.name === start.here ? [`${josa(here.name, "은", "는")} AI가 가장 많이 말한 동네`] : []),
     ...(picked === null && there.room && there.room.area >= (mine.room?.area ?? 0) ? [`${josa(there.name, "은", "는")} ${others.some((r) => r.room && r.room.area > there.room!.area) ? `AI가 말한 곳 중 같은 돈 계약이 ${ENOUGH}건 이상이면서 ` : "AI가 말한 곳 중 같은 돈으로 "}방이 가장 넓은 동네`] : []),
   ];
   const why = reasons.length > 0 && `${reasons.join("고, ")}예요.`;
@@ -235,6 +236,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
           {needsBook && file.state === "slow" && <SlowNotice>다 받으면 바로 재 볼게요.</SlowNotice>}
           {needsBook && file.state === "error" && <ErrorNotice onRetry={load}>넣은 숫자와 적어 둔 방은 그대로 있어요.</ErrorNotice>}
           <p className="result" aria-live="polite">{money.rent >= 1000 || money.deposit >= 100_000 ? "만 원 단위로 넣어 주세요. 월세 68만 원이면 68이에요." : waiting ? (file.state === "error" ? "계약을 받으면 방 크기가 나와요." : "신고된 계약에서 같은 돈으로 빌린 방을 찾고 있어요.") : units(keep(sizeLine(mine, there, heard !== null)))}</p>
+          {rank && <p className="read">{keep(rankLine(here.name, rank, here.name === start.here))}</p>}
           <div className="keep">
             <button type="button" className="pick" onClick={save}>{saved ? "적어 둔 종이 보기" : "이 방 적어 두기"}</button>
             <SendRooms key={shareHash({ ...money, here: here.name, there: there.name })} money={money} here={mine} there={there} from={`서울에서 ${contracted} 맺고 신고한 계약의 가운데 값. ${SITE_NAME}`} />

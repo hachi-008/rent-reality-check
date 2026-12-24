@@ -1,5 +1,5 @@
 import type { PlaceNews, RoomCheck } from "./room.ts";
-import type { SizeRow } from "./size.ts";
+import { ENOUGH, type Rank, type SizeRow } from "./size.ts";
 import type { Claim, House, Said, Verdict } from "./types.ts";
 import { MIN_CONTRACTS } from "./verdict.ts";
 
@@ -131,6 +131,12 @@ export function roomLines(place: string, check: RoomCheck): { result: string; de
     result: `${place}에서 신고된 새 월세 계약 ${count(check.n)} 중 ${percent(check.share)}가 이보다 싸요.${check.same ? ` ${HOUSE_NAMES[check.same.house]}만 세면 ${count(check.same.n)} 중 ${percent(check.same.share)}예요.` : ""}${check.size ? ` 같은 돈으로 계약된 방 ${count(check.size.n)} 중 ${josa(count(check.size.wider), "은", "는")} 이보다 넓어요.` : ""}`,
     detail: `이 방을 보증금 1,000만 원으로 맞추면 월 ${won(check.converted)}이에요. 계약도 모두 그렇게 맞춰서 견줬고, ${place} 계약 전체의 가운데 값은 월 ${won(check.median)}이에요.`,
   };
+}
+
+/** 이 동네 방이 같은 돈으로 좁은 편인지 넓은 편인지 */
+export function rankLine(name: string, { narrow, wide, of }: Rank, mostSaid: boolean): string {
+  const [at, size] = narrow <= wide ? [narrow, "좁아요"] : [wide, "넓어요"];
+  return `${mostSaid ? "AI가 가장 많이 말한 " : ""}${josa(name, "은", "는")} 같은 돈이면 동\u00a0${of}곳 중 ${at === 1 ? "방이 가장" : `${at}번째로 방이`} ${size}. 계약이 ${ENOUGH}건 이상인 곳만 셌어요.`;
 }
 
 export const placeLine = (place: string, { n, deposit, rent }: { n: number; deposit: number; rent: number }) =>
