@@ -54,6 +54,9 @@
     .say { font-size: clamp(29px, 9.1vw, 38px); }
     .hero .keep { align-items: stretch; gap: 8px; margin: 14px 0 10px; }
     .hero .keep > .pick { flex: 1 1 0; padding-inline: 12px; text-align: center; }
+    /* 주소창이 있는 낮은 화면에서도 처음부터 보이게 그림 위로 올린다. */
+    .measure { display: flex; flex-direction: column; }
+    .measure > .pick.main { order: -1; margin: 14px 0 6px; }
     .lay-pad { padding-block: 18px 32px; }
     .lay-foot { padding-block: 12px 16px; }
     .lay-top > div .pick { flex: 1; padding-inline: 4px; }
@@ -187,9 +190,9 @@ h1.lead { font-size: clamp(17px, 5.1vw, 20px); font-weight: 700; }
 @container (max-height: 219px) { .inside span + span { display: none; } }
 @container (max-height: 179px) { .bed { display: none; } }
 @container (max-width: 330px) { .tail { display: none; } }
-.inside { position: absolute; left: 14px; right: 8px; bottom: 14px; }
+.inside { position: absolute; left: 14px; right: 4px; bottom: 14px; }
 .inside b { display: block; font: 400 44px/1.15 var(--title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.inside span { display: block; font-weight: 500; line-height: 1.5; }
+.inside span { display: block; font-weight: 500; line-height: 1.5; text-wrap: balance; }
 /* 큰 방의 이름은 그림 바로 위에. 안에 두면 점선이나 좁은 틈과 겹친다. */
 .strip { position: absolute; left: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; line-height: 28px; }
 .strip b { margin-right: 4px; font: 400 25px/28px var(--title); }
@@ -449,7 +452,7 @@ html:has(.lay[open]) { overflow: hidden; }
 .notice .pick { margin-top: 12px; }
 .again { margin-bottom: 24px; }
 .again p { line-height: 1.5; }
-.basis ~ .notice { margin-top: 18px; }
+.basis ~ .notice, .note + .notice { margin-top: 18px; }
 
 .names { display: flex; flex-wrap: wrap; gap: 4px 22px; list-style: none; }
 .names a { display: inline-block; padding: 9px 0; font: 400 23px/1.2 var(--title); }

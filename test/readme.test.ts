@@ -50,3 +50,17 @@ test("줄자는 1만 원마다 한 칸이고 120만 원 이상은 마지막 칸�
   const rents = wolse(contractsFor(book, { scope: "seoul" })).map(convertedRent);
   assert.equal(histogram(rents).reduce((a, b) => a + b, 0), rents.length);
 });
+
+test("README에 옮긴 안내 글과 스타일은 코드에 있는 그대로다", () => {
+  const rows = readme.split("\n").filter((l) => l.includes("docs/screenshots/state-"));
+  assert.equal(rows.length, 6);
+  for (const row of rows) {
+    const [, , said, file] = row.split("|");
+    // 빈 결과의 글은 부르는 동네 화면에 있다
+    const code = [file!.match(/`(.+)`/)![1]!, "app/n/[name]/page.tsx"].map(read).join("\n");
+    for (const [, words] of said!.matchAll(/"([^"]+)"/g)) assert.ok(code.includes(words!), `${file}에 없는 말: ${words}`);
+  }
+  const css = readme.match(/```css\n([\s\S]+?)```/)![1]!;
+  const source = read("app/site.css");
+  for (const line of css.split("\n").map((l) => l.replace(/\/\*.*\*\//, "").trim()).filter((l) => l.includes(";"))) assert.ok(source.includes(line), `site.css에 없는 줄: ${line}`);
+});

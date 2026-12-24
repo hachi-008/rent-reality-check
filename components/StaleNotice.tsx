@@ -1,3 +1,5 @@
+import { dayName } from "../lib/words.ts";
+
 /** 지난 데이터: GenRank.com이 답하지 않아 저장해 둔 주를 보여 줄 때 */
 export function StaleNotice({ week, reason }: { week: string; reason: "slow" | "limit" | "error" }) {
   const why = {
@@ -7,7 +9,7 @@ export function StaleNotice({ week, reason }: { week: string; reason: "slow" | "
   }[reason];
   return (
     <div className="notice" role="status">
-      <b>{week} 측정분을 보여 주고 있어요</b>
+      <b>{dayName(week)}에 잰 답이에요</b>
       <p>{why} 저장해 둔 답을 썼어요. 한 시간마다 다시 읽어 봐요.</p>
     </div>
   );

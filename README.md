@@ -13,7 +13,32 @@
 | --- | --- | --- |
 | ![홈, 데스크톱](docs/screenshots/home-1440.png) | ![홈, 휴대폰](docs/screenshots/home-390.png) | ![내 방에 깔아 보기, 휴대폰](docs/screenshots/lay-390.png) |
 
-첫 화면의 노란 줄자는 방 바닥을 재는 m 눈금이고, 아래로 내려가면 같은 줄자가 월세 눈금이 됩니다. 빨간색은 대 보는 것에만 씁니다. 보고 있는 동네의 방, 내 월세, AI가 말한 금액이 빨갛습니다. 스타일은 `app/site.css` 한 파일에 있고 휴대폰 규칙이 맨 앞에 있습니다. 휴대폰 화면을 맞춘 방법은 [docs/mobile.md](docs/mobile.md)에 적어 뒀습니다.
+첫 화면의 노란 줄자는 방 바닥을 재는 m 눈금이고, 아래로 내려가면 같은 줄자가 월세 눈금이 됩니다. 빨간색은 대 보는 것에만 씁니다. 보고 있는 동네의 방, 내 월세, AI가 말한 금액이 빨갛습니다.
+
+## 휴대폰
+
+방을 보러 가는 길에 여는 화면이라 휴대폰을 먼저 만들었습니다. 폭 390px, 높이 844px에서 처음 열면 위에서부터 이 순서로 보입니다.
+
+| 위에서 | 높이 | 보이는 것 |
+| --- | --- | --- |
+| 62px | 54px | 무엇을 하는 곳인지 한 줄, 무엇을 바꾸면 되는지 한 줄 |
+| 120px | 174px | 보증금과 월세, 두 동네의 방 크기. 화면에서 가장 큰 글자 |
+| 308px | 48px | "내 방에 깔아 보기" |
+| 368px | 394px | 겹쳐 놓은 두 방과 m 눈금 줄자 |
+| 830px | 63px | 두 방이 얼마나 다른지 한 문장 |
+
+데스크톱에서는 "내 방에 깔아 보기"가 줄자 아래에 있습니다. 휴대폰에서는 주소창 때문에 화면이 낮아져도 처음부터 보이게 그림 위로 올렸습니다. `app/site.css` 맨 앞의 휴대폰 규칙에서 옮긴 것입니다.
+
+```css
+@media screen and (max-width: 700px) {
+  :root { --side: 18px; --bars: 124px; --band: 72px; --gap-name: 142px; --gap-mid: 52px; }  /* 줄자를 화면 끝까지 길게 */
+  .say { font-size: clamp(29px, 9.1vw, 38px); }  /* 가장 먼저 바꿀 숫자 */
+  .measure { display: flex; flex-direction: column; }
+  .measure > .pick.main { order: -1; margin: 14px 0 6px; }  /* 큰 단추를 그림 위로 */
+}
+```
+
+320×568부터 430×932까지 7가지 크기에서 시험용 카메라 화면을 넣고 벽을 찍을 때까지 눌러 봤습니다. 옆으로 넘친 곳과 콘솔 오류는 없었습니다. 정한 값과 까닭, 잰 결과는 [docs/mobile.md](docs/mobile.md)에 있습니다. 실제 휴대폰에서 잰 값은 아직 없습니다.
 
 ## 만든 이유
 
@@ -70,13 +95,18 @@ npm test
 
 ## 자료가 없거나 늦을 때
 
-| 상황 | 화면 | 파일 |
-| --- | --- | --- |
-| 금액을 말한 답이 없음, 계약이 10건보다 적음 | 이유를 적고 비율과 크기를 내지 않음 | `components/EmptyState.tsx`, `lib/words.ts` |
-| 계약 파일이 2초 넘게 안 옴 | 받는 중이라고 알림 | `components/SlowNotice.tsx` |
-| 계약 파일을 못 받음 | 다시 받기 단추 | `components/ErrorNotice.tsx` |
-| 카메라나 움직임 센서를 못 씀 | 이유를 적고 그린 방으로 이어 줌 | `components/LayRoom.tsx` |
-| GenRank API가 늦거나 실패함 | 저장해 둔 주를 보여 주고 이유를 알림 | `components/StaleNotice.tsx` |
+따옴표 안은 화면에 나오는 글 그대로입니다. 그림은 그 상황을 일부러 만들어 폭 390px에서 찍었습니다.
+
+| 상황 | 화면에 나오는 글 | 파일 | 화면 |
+| --- | --- | --- | --- |
+| 계약 파일이 2초 넘게 안 옴 | "계약 파일을 받는 중이에요", "연결이 느려서 조금 걸려요." | `components/SlowNotice.tsx` | ![느릴 때](docs/screenshots/state-slow.png) |
+| 계약 파일을 못 받음 | "계약 파일을 받지 못했어요", "인터넷 연결을 확인하고 다시 받아 주세요."와 "다시 받기" 단추 | `components/ErrorNotice.tsx` | ![못 받았을 때](docs/screenshots/state-error.png) |
+| 신고된 계약이 10건보다 적음 | "비율과 가운데 값을 내지 않아요."와 AI가 한 말 | `components/EmptyState.tsx` | ![계약이 적을 때](docs/screenshots/state-empty.png) |
+| GenRank API가 늦거나 실패함 | "저장해 둔 답을 썼어요. 한 시간마다 다시 읽어 봐요."와 그 답을 잰 날짜 | `components/StaleNotice.tsx` | ![저장해 둔 주를 보여 줄 때](docs/screenshots/state-stale.png) |
+| 카메라를 허락하지 않음 | "카메라를 허용하지 않아서 비출 수 없어요."와 그린 방으로 가는 단추 | `components/LayRoom.tsx` | ![카메라를 못 쓸 때](docs/screenshots/state-camera.png) |
+| 없는 동네 주소 | "없는 화면이에요"와 동네 목록 링크 | `app/not-found.tsx` | ![없는 화면](docs/screenshots/state-lost.png) |
+
+계약 파일을 받는 일과 2초를 재는 일은 `components/useBook.ts`에, GenRank API가 실패했을 때 저장해 둔 주로 돌아가는 일은 `lib/genrank.ts`와 `lib/load.ts`에 있습니다.
 
 ## 셈하는 방법과 한계
 

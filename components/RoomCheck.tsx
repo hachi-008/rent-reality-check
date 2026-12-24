@@ -256,7 +256,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
           </> : why && <p className="read">{keep(why)}</p>}
           <p className="note" role="status">
             {!saved ? (measuring && own && !same(own, money) ? "눌린 단추를 한 번 더 누르면 먼저 재던 돈으로 돌아와요." : "줄자 끝을 당겨도 견줄 동네가 바뀌어요.")
-              : kept ? "적어 뒀어요. 이 기기에만 남고, 다음에 열어도 그대로 있어요."
+              : kept ? "적어 뒀어요. 이 기기에만 남아요. 새 답이 나온 뒤에 다시 열면 이 동네를 말한 답이 늘었는지 맨 위에서 알려 줘요."
               : "이 브라우저가 저장을 막고 있어서 화면을 닫으면 사라져요. 종이를 인쇄하거나 글로 복사해 두세요."}
           </p>
         </div>
