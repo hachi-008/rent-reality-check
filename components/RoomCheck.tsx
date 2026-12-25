@@ -85,6 +85,8 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
   const [{ money, own }, setPaid] = useState<{ money: Money; own: Money | null }>({ money: start.money, own: null });
   const [text, setText] = useState({ deposit: String(start.money.deposit), rent: String(start.money.rent) });
   const [area, setArea] = useState("");
+  /** 휴대폰으로 잰 넓이. 칸의 숫자가 이것이면 본 방이 아니라 내 방이다. */
+  const [measured, setMeasured] = useState<number | null>(null);
   const { file, load } = useBook();
   const { notebook, change, kept } = useNotebook(placeNames);
   const [since, setSince] = useState("");
@@ -136,6 +138,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
 
   const placeOf = (c: Checked) => places.find((p) => p.href === c.placeHref) ?? here;
   const heard = Number(area) > 0 ? Number(area) : null;
+  const mineName = heard !== null && heard === measured ? "내\u00a0방" : "본 방";
   /** 계약 자료에 담긴 것보다 넓은 방은 넓이를 견주지 않는다 */
   const within = (r: Room): Room => ({ ...r, area: r.area !== null && r.area <= areaMax ? r.area : null });
   const seen: Room = { place: here.name, ...money, area: heard };
@@ -223,6 +226,12 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
     ...(check ? roomLines(here.name, check) : { result: `${here.name} 계약을 ${file.state === "error" ? "받지 못해서 아직 대 보지 못했어요" : "받고 있어요"}.`, detail: "" }),
   };
 
+  const widerLine = heard === null ? null
+    : room.area === null ? keep(`계약 자료에 ${areaMax}㎡보다 넓은 방이 없어서 견주지 않았어요.${heard > METRES ** 2 ? ` 그림도 한 변 ${METRES}m까지만 그려요.` : ""}`)
+    : check?.kind === "share" && check.size ? keep(`같은 돈으로 계약된 ${here.name} 방 ${check.size.wider === check.size.n ? `${count(check.size.n)}이 모두` : `${count(check.size.n)} 중 ${josa(count(check.size.wider), "은", "는")}`} ${mineName}보다 넓어요. 점선은 ${here.name} 방의 보통 크기예요.`)
+    : !contracts ? "계약을 받으면 몇 건이 더 넓은지 나와요."
+    : `${here.name}에는 같은 돈으로 신고된 계약이 적어서 견주지 않았어요.`;
+
   function save() {
     if (saved) {
       document.getElementById(sheetId(saved.id))?.scrollIntoView();
@@ -230,12 +239,11 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
     }
     change((n) => ({ ...n, seenWeek: week, rooms: [{ ...seen, id: Date.now().toString(36), fee: null, visit: null, done: [] }, ...n.rooms] }));
   }
-  /** 재 온 넓이를 본 방 넓이 칸에 넣고 그 칸으로 간다. */
-  function hear(measured: number) {
-    setArea(String(measured));
-    const box = document.getElementById("room-area")!;
-    box.scrollIntoView({ block: "center" });
-    box.focus({ preventScroll: true });
+  /** 잰 넓이를 칸에 넣고, 내 방이 든 그림으로 간다. */
+  function hear(mine: number) {
+    setArea(String(mine));
+    setMeasured(mine);
+    document.getElementById("room-drawing")!.scrollIntoView();
   }
   /** 고른 동네는 짧게, 목록에서는 이름을 다 보여 준다. */
   const option = ({ name }: RoomPlace) => <option key={name} value={name}>{name === here.name ? shortName(name) : name}</option>;
@@ -263,8 +271,8 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
               {news.length > 0 && <p><a href={genrankQuestion(Q_JACHI)}>GenRank.com</a>에 {dayName(week)} 주 답 {answers[0]}개가 나왔어요. 그중 {keep(news.map(newsLine).join(" "))}</p>}
             </div>
           )}
-          <h1 className="lead">{"같은 돈이면 어느 동네 방이 더 넓을까?"}</h1>
-          <p className="lead"><span className="clause">AI가 추천한 동네를 신고된 계약으로 쟀어요.</span> <span className="clause">{noRent ? "월세가 있는 방만 재요." : tooBig ? "만 원 단위로 넣어 주세요." : measuring ? "밑줄 친 숫자를 내 돈으로 바꿔 보세요." : "밑줄 친 숫자와 동네를 바꿔 보세요."}</span></p>
+          <h1 className="lead">AI가 추천한 동네, 내 돈이면 몇 평일까?</h1>
+          <p className="lead">{keep(`AI에게 자취하기 좋은 동네를 물었더니 답 ${sum(answers)}개 중 ${mine.said}개가 ${josa(here.name, "을", "를")} 말했어요.`)}{!waiting && (there.room?.area ?? 0) > (mine.room?.area ?? Infinity) && <> <span className="clause">{keep(`${there.said}개가 말한 ${shortName(there.name)} 방이 더 넓어요.`)}</span></>} <span className="clause">{noRent ? "월세가 있는 방만 재요." : tooBig ? "만 원 단위로 넣어 주세요." : measuring ? "숫자를 내 보증금과 월세로 바꿔 보세요." : "밑줄 친 숫자와 동네를 바꿔 보세요."}</span></p>
           <RoomSentence text={text} onText={write} money={money} onHouse={(house) => pay({ house })} here={noRent ? { ...mine, room: null } : mine} there={noRent ? { ...there, room: null } : there} waiting={noRent ? "안 쟀어요" : waiting && (file.state === "error" ? "아직 못 쟀어요" : "재고 있어요")}
             onHere={(name) => moveTo(byName.get(name)!)} onThere={compare} others={dongs.filter((n) => n !== here.name)}
             names={<>
@@ -272,15 +280,15 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
               <optgroup label="AI가 추천한 동네">{places.filter((p) => !p.claim).map(option)}</optgroup>
             </>} />
         </div>
-        <RoomDrawing waiting={waiting || noRent} here={shown.mine} there={shown.there} others={others} answers={sum(answers)} area={heard} onThere={compare}>
-          <LayRoom money={money} here={mine} there={there} onArea={hear} />
-          <p className="told-none">{keep(asked)} <a className="clause" href="/ask">AI가 살펴보라고 한 것</a></p>
+        <RoomDrawing waiting={waiting || noRent} here={shown.mine} there={shown.there} others={others} area={heard} areaName={mineName} onThere={compare}>
+          <LayRoom again={heard !== null && heard === measured} money={money} here={mine} there={there} onArea={hear} />
+          <p className="told-none">{widerLine ?? keep(`휴대폰 카메라로 지금 있는 방이 몇 평인지 재서 ${here.name} 방이랑 견줘요.`)}</p>
         </RoomDrawing>
         <div className="hero-result">
           {needsBook && file.state === "slow" && <SlowNotice>다 받으면 바로 재 볼게요.</SlowNotice>}
           {needsBook && file.state === "error" && <ErrorNotice onRetry={load}>넣은 숫자와 적어 둔 방은 그대로 있어요.</ErrorNotice>}
           <p className="result" aria-live="polite">{noRent ? keep(`월세가 있는 방만 재요. 아직 월세 ${won(money.rent)}으로 잰 크기예요.`) : tooBig ? "만 원 단위로 넣어 주세요. 월세 68만 원이면 68이에요." : waiting ? (file.state === "error" ? "계약을 받으면 방 크기가 나와요." : "신고된 계약에서 같은 돈으로 빌린 방을 찾고 있어요.") : units(keep(sizeLine(mine, there, heard !== null)))}</p>
-          {!waiting && check?.kind === "share" && check.same && <p className="read"><b>{keep(`${here.name} ${HOUSE_NAMES[check.same.house]} 계약 ${count(check.same.n)} 중 ${percent(check.same.share)}가 이보다 싸요.`)}</b></p>}
+          {!waiting && check?.kind === "share" && check.same && <p className="read"><b>{keep(`${here.name} ${HOUSE_NAMES[check.same.house]} 계약 ${count(check.same.n)}을 모두 보면 이\u00a0월세보다 싼 계약은 ${percent(check.same.share)}예요.`)}</b></p>}
           {rank && <p className="read">{keep(rankLine(here.name, rank, here.name === start.here))}</p>}
           <div className="keep">
             <button type="button" className="pick" disabled={noRent} onClick={save}>{saved ? "적어 둔 종이 보기" : "이 방 적어 두기"}</button>
@@ -308,6 +316,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
         </div>
         <div className="hero-from">
           {children}
+          <p className="read">{keep(asked)} <a className="clause" href="/ask">AI가 살펴보라고 한 것</a></p>
           {next && <p className="read">{keep(`AI의 ${next}`)}</p>}
           <details className="fold">
             <summary>어떤 계약과 답으로 쟀나요</summary>
@@ -325,11 +334,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
           <input id="room-area" type="number" inputMode="decimal" min={1} max={areaMax} step="any" value={area} onChange={(e) => setArea(e.target.value)} />
         </div>
         <p>
-          {heard === null ? "넣으면 빨간 방이 본 방으로 바뀌고, 같은 돈으로 계약된 방 중 몇 건이 더 넓은지 나와요."
-            : room.area === null ? keep(`계약 자료에 ${areaMax}㎡보다 넓은 방이 없어서 견주지 않았어요.${heard > METRES ** 2 ? ` 그림도 한 변 ${METRES}m까지만 그려요.` : ""}`)
-            : check?.kind === "share" && check.size ? keep(`같은 돈으로 계약된 ${here.name} 방 ${check.size.wider === check.size.n ? `${count(check.size.n)}이 모두` : `${count(check.size.n)} 중 ${josa(count(check.size.wider), "은", "는")}`} 본 방보다 넓어요. 점선은 ${here.name} 방의 가운데 크기예요.`)
-            : !contracts ? "계약을 받으면 몇 건이 더 넓은지 나와요."
-            : `${here.name}에는 같은 돈으로 신고된 계약이 적어서 견주지 않았어요.`}
+          {widerLine ?? "넣으면 빨간 방이 본 방으로 바뀌고, 같은 돈으로 계약된 방 중 몇 건이 더 넓은지 나와요."}
         </p>
         </div>
       </div>

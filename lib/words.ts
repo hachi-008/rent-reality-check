@@ -69,10 +69,11 @@ export function sizeLine(here: SizeRow, there: SizeRow, than = false): string {
   if (!here.room && !there.room) return "두 동네 모두 이 돈으로 신고된 계약이 적어요. 월세나 집 종류를 바꿔 보세요.";
   const [few, other] = !here.room ? [here, there] : [there, here];
   if (!here.room || !there.room) return `${josa(few.name, "은", "는")} 이 돈으로 신고된 계약이 ${count(few.n)}이라 재지 않았어요. ${josa(other.name, "은", "는")} ${count(other.n)}이에요.`;
-  const wider = Math.round((there.room.area - here.room.area) * 10) / 10;
+  // 화면에 적힌 두 평수의 차이와 어긋나지 않게, 반올림한 평수끼리 뺀다
+  const wider = Math.round((parseFloat(pyeong(there.room.area)) - parseFloat(pyeong(here.room.area))) * 10) / 10;
   const newer = there.room.built !== null && here.room.built !== null ? there.room.built - here.room.built : null;
   const start = `같은 돈인데 ${shortName(there.name)} 방이${than ? ` ${shortName(here.name)} 방${wider === 0 ? "과" : "보다"}` : ""}`;
-  const size = wider === 0 ? "크기가 같" : `${Math.abs(wider)}㎡ 더 ${wider > 0 ? "넓" : "좁"}`;
+  const size = wider === 0 ? "크기가 같" : `${Math.abs(wider)}평 더 ${wider > 0 ? "넓" : "좁"}`;
   if (newer === null) return `${start} ${size}${wider === 0 ? "아요" : wider > 0 ? "어요" : "아요"}.`;
   return `${start} ${size}고 ${newer === 0 ? `지은 해${wider === 0 ? "도" : "는"} 같아요` : `${Math.abs(newer)}년 더 ${newer < 0 ? "오래됐어요" : "새 건물이에요"}`}.`;
 }

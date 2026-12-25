@@ -29,7 +29,8 @@ export default async function Ask() {
     <>
       <div className="in">
         <h1 className="page-title">{keep(askedLine(total))}</h1>
-        <p className="read">{keep(`방을 구할 때 물을 만한 질문 ${asked.length}가지의 답을 ${weeks.length}주 동안 모아, 무엇을 살펴보라고 했는지 셌어요. ${josa(most.name, "이", "가")} ${most.answers}개로 가장 많고 ${josa(least.name, "이", "가")} ${least.answers}개로 가장 적어요.`)}</p>
+        <p className="read">{keep(`AI에게 방 구하는 질문 ${asked.length}가지를 ${weeks.length}주 동안 물은 답이에요. 방을 볼 때 무엇을 살펴보라고 했는지 셌어요. ${josa(most.name, "이", "가")} ${most.answers}개로 가장 많고 ${josa(least.name, "이", "가")} ${least.answers}개로 가장 적어요.`)}</p>
+        <p style={{ marginTop: 14 }}><a className="pick main" href={`/${LAY_HASH}`}>휴대폰으로 내 방 크기 재기</a></p>
         <table className="claims mentions asked-table">
           <thead><tr><th scope="col">살펴보라고 한 것</th><th scope="col">AI 답</th></tr></thead>
           <tbody>
@@ -47,14 +48,14 @@ export default async function Ask() {
       <section className="in section">
         <h2>줄자가 없으면 휴대폰으로 재 보세요</h2>
         <ol className="steps">
-          <li>{keep("벽에 등을 붙이고 서서, 휴대폰을 눈앞에 들고 맞은편 벽 아래를 비춰요.")}</li>
-          <li>{keep("동그라미를 벽 아래에 맞추고 찍으면 그 벽까지 거리가 나와요.")}</li>
-          <li>{keep("옆 벽에 등을 대고 한 번 더 찍으면 방 넓이가 나와요.")}</li>
-          <li>{keep("그 넓이로 견주면, 같은 돈으로 계약된 방 중 몇 건이 더 넓은지 나와요.")}</li>
+          <li>{keep("벽에 등을 붙이고 서서 카메라로 맞은편 벽을 비춰요.")}</li>
+          <li>{keep("노란 줄을 그 벽의 바닥 선과 천장 선에 차례로 맞추면 벽까지 거리가 나와요.")}</li>
+          <li>{keep("옆 벽으로 옮겨 천장 선에 한 번 더 맞추면 몇 평인지 나와요.")}</li>
+          <li>{keep("같은 돈으로 계약된 다른 동네 방을 그 바닥에 겹쳐 볼 수 있어요.")}</li>
         </ol>
-        <p><a className="pick main" href={`/${LAY_HASH}`}>휴대폰으로 방 재 보기</a></p>
-        <p className="note read">{keep("키와 휴대폰 기울기로 어림한 값이에요. 가구를 사기 전에는 줄자로 다시 재세요. 카메라 화면은 이 기기 밖으로 나가지 않아요.")}</p>
-        <p><a href="/">같은 돈이면 어느 동네 방이 더 넓은지 먼저 보기</a></p>
+        <p><a className="pick main" href={`/${LAY_HASH}`}>내 방 크기 재기</a></p>
+        <p className="note read">{keep("천장 높이를 2.3m로 보고 휴대폰 기울기로 어림한 값이에요. 가구를 사기 전에는 줄자로 다시 재세요. 카메라 화면은 이 기기 밖으로 나가지 않아요.")}</p>
+        <p><a href="/">AI가 추천한 동네는 내 돈이면 몇 평인지 보기</a></p>
       </section>
 
       <section className="in section">

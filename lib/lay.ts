@@ -1,14 +1,16 @@
-/** 내 방에 깔아 보기의 계산. 땅은 x가 동쪽, y가 북쪽, z가 위이고 길이는 모두 m다. */
+/** 방 재기와 바닥에 겹쳐 보기의 계산. 땅은 x가 동쪽, y가 북쪽, z가 위이고 길이는 모두 m다. */
 export type Vec = [number, number, number];
 /** 휴대폰의 오른쪽, 위쪽, 뒤 카메라가 보는 쪽이 땅에서 가리키는 방향 */
 export type Axes = { right: Vec; up: Vec; ahead: Vec };
 
-/** 눈높이는 키의 0.93배쯤이다. */
-export const eyeHeight = (tallCm: number) => (tallCm / 100) * 0.93;
-/** 벽에 등을 대고 휴대폰을 눈앞에 들면 휴대폰은 벽에서 이만큼 앞에 있다. 더하지 않으면 방이 그만큼 얕게 재진다. */
+/** 천장 높이의 처음 값(m). 방마다 달라서 잰 뒤에 바꿀 수 있다. */
+export const CEILING = 2.3;
+/** 서서 보는 높이(m). 재지 않고 그린 방을 볼 때만 쓴다. */
+export const STANDING = 1.5;
+/** 벽에 등을 대고 휴대폰을 들면 휴대폰은 벽에서 이만큼 앞에 있다. 더하지 않으면 방이 그만큼 얕게 재진다. */
 export const BEHIND = 0.3;
-/** 이보다 멀면 손이 조금만 떨려도 몇 m씩 바뀐다. */
-const FAR = 15;
+/** 이보다 먼 벽은 손이 조금만 떨려도 크게 바뀐다. */
+const FAR = 12;
 const NEAR = 0.05;
 
 const RAD = Math.PI / 180;
@@ -31,11 +33,18 @@ export function heading({ up, ahead }: Axes): number {
   return Math.atan2(x, y);
 }
 
-/** 휴대폰에서 화면 가운데가 닿는 바닥까지. 바닥에 닿지 않거나 너무 멀면 null이다. */
-export function groundDistance({ ahead: [x, y, z] }: Axes, eye: number): number | null {
-  if (z >= 0) return null;
-  const metres = (eye * Math.hypot(x, y)) / -z;
-  return metres > FAR ? null : metres;
+/** 화면 가운데가 향한 높낮이. 위를 보면 +이고, 45도면 1이다. */
+export const slope = ({ ahead: [x, y, z] }: Axes) => z / Math.hypot(x, y);
+
+/** 같은 벽의 바닥 선과 천장 선을 본 기울기로 낸 벽까지의 거리와 휴대폰을 든 높이(m). 든 높이를 어림하지 않아서 가슴 높이로 들어도 맞고, 센서가 조금 틀려도 두 각에서 서로 지워진다. */
+export function farWall(floor: number, ceiling: number, high: number): { away: number; held: number } | null {
+  const away = high / (ceiling - floor), held = -floor * away;
+  return floor < 0 && ceiling > 0 && away >= 1 && away <= FAR && held >= 0.6 && held <= high - 0.3 ? { away, held } : null;
+}
+/** 휴대폰을 든 높이를 알면 다른 벽은 천장 선만 봐도 된다. */
+export function sideWall(ceiling: number, held: number, high: number): number | null {
+  const away = (high - held) / ceiling;
+  return ceiling > 0 && away >= 0.7 && away <= FAR ? away : null;
 }
 
 /** front를 정면으로 둔 자리(오른쪽, 앞, 눈높이에서 위)를 카메라에서 본 자리(오른쪽, 위, 앞)로 바꾼다. */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clipNear, eyeHeight, focalLength, groundDistance, heading, project, rotation, toCamera, type Vec } from "../lib/lay.ts";
+import { clipNear, farWall, focalLength, heading, project, rotation, sideWall, slope, toCamera, type Vec } from "../lib/lay.ts";
 import { depthLine } from "../lib/words.ts";
 
 const near = (got: number | null, want: number, what = "") => assert.ok(got !== null && Math.abs(got - want) < 1e-6, `${what} ${got} ≠ ${want}`);
@@ -9,24 +9,32 @@ const eye = 1.5345;
 /** 세워 든 휴대폰(beta 90)을, 눈높이와 거리가 만드는 직각삼각형의 각만큼 숙인다 */
 const aimedAt = (metres: number) => 90 - degrees(Math.atan2(eye, metres));
 
-test("키 165cm의 눈높이에서 겨눈 바닥까지의 거리가 나오고, 몸을 어느 쪽으로 돌려도 같다", () => {
-  near(eyeHeight(165), eye);
-  for (const metres of [2.0, 3.6, 4.36, 5.2]) {
-    for (const alpha of [0, 37, 90, 200, 359]) near(groundDistance(rotation(alpha, aimedAt(metres), 0), eye), metres, `${metres}m, ${alpha}도`);
+/** 높이 held로 든 휴대폰으로 away만큼 떨어진 벽의 높이 z인 선을 겨눴을 때의 기울기. bias는 센서가 틀린 각도 */
+const seen = (held: number, away: number, z: number, bias = 0, alpha = 0) => slope(rotation(alpha, 90 + degrees(Math.atan2(z - held, away)) + bias, 0));
+
+test("휴대폰을 어느 높이로 들어도, 몸을 어느 쪽으로 돌려도 벽까지의 거리가 같다", () => {
+  for (const held of [1.0, 1.25, 1.5]) for (const away of [2.0, 3.6, 5.2]) for (const alpha of [0, 90, 200]) {
+    const wall = farWall(seen(held, away, 0, 0, alpha), seen(held, away, 2.3, 0, alpha), 2.3)!;
+    near(wall.away, away, `${held}m 높이, ${away}m`);
+    near(wall.held, held, `${away}m에서 든 높이`);
+    near(sideWall(seen(held, 3, 2.3, 0, alpha + 90), wall.held, 2.3), 3, "옆 벽");
   }
 });
 
-test("휴대폰을 눕혀 들어도 카메라가 보는 바닥까지 잰다", () => {
-  // 화면을 하늘로 눕힌 채 왼쪽 모서리로 50도 세우면, 카메라는 발밑에서 50도 벗어난 오른쪽을 본다
-  const axes = rotation(0, 0, -50);
-  near(groundDistance(axes, eye), eye * Math.tan((50 * Math.PI) / 180));
-  near(degrees(heading(axes)), 90);
+test("센서가 2도 틀려도 거리는 5% 안쪽으로만 달라진다", () => {
+  for (const bias of [-2, 2]) {
+    const wall = farWall(seen(1.25, 3.6, 0, bias), seen(1.25, 3.6, 2.3, bias), 2.3)!;
+    assert.ok(Math.abs(wall.away / 3.6 - 1) < 0.05, `맞은편 벽 ${wall.away}`);
+    const side = sideWall(seen(1.25, 3, 2.3, bias), wall.held, 2.3)!;
+    assert.ok(Math.abs(side / 3 - 1) < 0.05, `옆 벽 ${side}`);
+  }
 });
 
-test("위나 수평을 보거나 15m보다 멀면 거리가 없다", () => {
-  for (const beta of [90, 120, 180]) assert.equal(groundDistance(rotation(40, beta, 0), eye), null, `${beta}도`);
-  near(groundDistance(rotation(0, aimedAt(14.9), 0), eye), 14.9);
-  assert.equal(groundDistance(rotation(0, aimedAt(15.1), 0), eye), null);
+test("바닥 선과 천장 선이 뒤바뀌거나 사람이 들 수 없는 높이로 나오면 재지 않는다", () => {
+  assert.equal(farWall(seen(1.25, 3.6, 2.3), seen(1.25, 3.6, 0), 2.3), null);
+  assert.equal(farWall(-0.01, 0.6, 2.3), null);
+  assert.equal(farWall(-0.05, 0.05, 2.3), null);
+  assert.equal(sideWall(-0.2, 1.25, 2.3), null);
 });
 
 test("정면은 카메라가 보는 쪽이고, 발밑을 볼 때는 휴대폰 위쪽이 향한 쪽이다", () => {

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { askedLine, askedTotal, type Asked } from "../lib/asked.ts";
 import { areaLines, gapHeadline, gapRows, side } from "../lib/gap.ts";
-import { BEHIND, eyeHeight } from "../lib/lay.ts";
+import { BEHIND, CEILING } from "../lib/lay.ts";
 import { checkRoom, type Room } from "../lib/room.ts";
 import { isDong, newestTold, opening, rankOf, START_MONEY, startSizes } from "../lib/size.ts";
 import type { ContractBook, GenRankSnapshot } from "../lib/types.ts";
@@ -65,8 +65,7 @@ test("README의 숫자는 저장본을 다시 센 값과 같다", () => {
     assert.ok(!wide || wide.wide < wide.narrow, `월세 ${rent}만 원에서 화곡동이 넓은 쪽이 아니다`);
   }
   has(`월세에 따라 ${Math.min(...compared)}곳에서 ${Math.max(...compared)}곳입니다`);
-  const eye = eyeHeight(165);
-  has(`눈높이보다 10cm 낮게 들면 4.4m가 ${(((4.4 - BEHIND) * eye) / (eye - 0.1) + BEHIND).toFixed(1)}m쯤으로 나옵니다`);
+  has(`천장이 2.4m인 방에서는 3.6m 벽이 ${(((3.6 - BEHIND) * CEILING) / 2.4 + BEHIND).toFixed(1)}m로 나옵니다`);
 
   const room: Room = { place: "봉천동", house: "단독다가구", deposit: 2000, rent: 68, area: null };
   const check = checkRoom(contractsFor(book, site.places.find((p) => p.name === room.place)!.place), room);

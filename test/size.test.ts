@@ -32,11 +32,11 @@ test("가장 넓은 동네는 30건이 넘는 곳에서 먼저 고르고, 없으
 
 test("더 넓다는 말과 더 오래됐다는 말을 함께 한다", () => {
   const here = row("봉천동", 163, 18, 2007);
-  assert.equal(sizeLine(here, row("면목동", 40, 28, 1994)), "같은 돈인데 면목동 방이 10㎡ 더 넓고 13년 더 오래됐어요.");
-  assert.equal(sizeLine(here, row("가산동", 20, 16.5, 2015)), "같은 돈인데 가산동 방이 1.5㎡ 더 좁고 8년 더 새 건물이에요.");
+  assert.equal(sizeLine(here, row("면목동", 40, 28, 1994)), "같은 돈인데 면목동 방이 3.1평 더 넓고 13년 더 오래됐어요.");
+  assert.equal(sizeLine(here, row("가산동", 20, 16.5, 2015)), "같은 돈인데 가산동 방이 0.4평 더 좁고 8년 더 새 건물이에요.");
   assert.equal(sizeLine(here, row("신림동", 20, 18, 2007)), "같은 돈인데 신림동 방이 크기가 같고 지은 해도 같아요.");
-  assert.equal(sizeLine(here, row("신림동", 20, 18.3, null)), "같은 돈인데 신림동 방이 0.3㎡ 더 넓어요.");
-  assert.equal(sizeLine(here, row("면목동", 40, 28, 1994), true), "같은 돈인데 면목동 방이 봉천동 방보다 10㎡ 더 넓고 13년 더 오래됐어요.");
+  assert.equal(sizeLine(here, row("신림동", 20, 18.3, null)), "같은 돈인데 신림동 방이 0.1평 더 넓어요.");
+  assert.equal(sizeLine(here, row("면목동", 40, 28, 1994), true), "같은 돈인데 면목동 방이 봉천동 방보다 3.1평 더 넓고 13년 더 오래됐어요.");
   assert.equal(sizeLine(row("증산동", 3, null), row("면목동", 40, 28)), "증산동은 이 돈으로 신고된 계약이 3건이라 재지 않았어요. 면목동은 40건이에요.");
   assert.equal(sizeLine(row("봉천동", 9, null), row("증산동", 0, null)), "두 동네 모두 이 돈으로 신고된 계약이 적어요. 월세나 집 종류를 바꿔 보세요.");
   assert.equal(sizeLine(here, row("증산동", 0, null)), "증산동은 이 돈으로 신고된 계약이 0건이라 재지 않았어요. 봉천동은 163건이에요.");

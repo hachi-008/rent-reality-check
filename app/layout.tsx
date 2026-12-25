@@ -10,7 +10,7 @@ const body = IBM_Plex_Sans_KR({ weight: ["400", "500", "700"], variable: "--font
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `${SITE_NAME} | 같은 돈이면 어느 동네 방이 더 넓을까`, template: `%s | ${SITE_NAME}` },
+  title: { default: `${SITE_NAME} | AI가 추천한 동네, 내 돈이면 몇 평일까`, template: `%s | ${SITE_NAME}` },
   description: "내 보증금과 월세를 넣으면 AI가 말한 서울 자취 동네에서 같은 돈으로 계약된 방의 크기를 재 줘요. AI가 말한 월세도 신고된 계약에 대 봐요.",
   openGraph: { siteName: SITE_NAME, locale: "ko_KR", type: "website" },
 };
