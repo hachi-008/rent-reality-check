@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { allDayEvent } from "../lib/ics.ts";
 import { brokerMessage, questionsFor, WHEN } from "../lib/questions.ts";
 import type { Notebook, RoomCheck, SavedRoom } from "../lib/room.ts";
-import { HOUSE_NAMES, keep, roomLines, won } from "../lib/words.ts";
+import { kakaoMap } from "../lib/site-info.ts";
+import { HOUSE_NAMES, keep, roomLines, shortName, won } from "../lib/words.ts";
 import { WRITER } from "./CheckMemo.tsx";
 
 export const sheetId = (roomId: string) => `room-${roomId}`;
@@ -113,7 +114,7 @@ function Sheet({ room, check, contracted, printing, onPrint, onEdit, onRemove }:
             <th scope="row">{room ? <label htmlFor={`visit-${room.id}`}>방 보는 날</label> : "방 보는 날"}</th>
             <td>
               {room ? <input id={`visit-${room.id}`} type="date" max="9999-12-31" value={room.visit ?? ""} onChange={(e) => onEdit({ visit: e.target.value || null })} /> : <><Gap />월 <Gap />일</>}
-              {room && !room.visit && <span className="note no-print"> 적으면 달력에 넣을 수 있어요.</span>}
+              {room && !room.visit && <p className="note no-print">적으면 달력에 넣을 수 있어요.</p>}
             </td>
           </tr>
           <tr>
@@ -148,6 +149,7 @@ function Sheet({ room, check, contracted, printing, onPrint, onEdit, onRemove }:
       </table>
       <div className="picks no-print">
         <button type="button" className="pick" onClick={copy}>중개사에게 보낼 글 복사</button>
+        {room && <a className="pick" href={kakaoMap(`${shortName(room.place)} 부동산`)}>카카오맵에서 부동산 찾기</a>}
         {room && <button type="button" className="pick" disabled={!room.visit} onClick={addToCalendar}>달력에 넣기</button>}
         <button type="button" className="pick" onClick={onPrint}>인쇄</button>
         {onRemove && <button type="button" className="text-button" onClick={onRemove}>지우기</button>}

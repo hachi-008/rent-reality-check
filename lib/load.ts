@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { unstable_cache } from "next/cache";
 import { completedWeeks, fetchModels, fetchResults, readNew, type NewWeeks } from "./genrank.ts";
 import { Q_JACHI, Q_LOAN } from "./site-info.ts";
+import type { Asked } from "./asked.ts";
 import type { ContractBook, GenRankSnapshot } from "./types.ts";
 import { build, type Site } from "./view.ts";
 
@@ -33,6 +34,10 @@ const loadSaved = () => Promise.all([
   readJson<GenRankSnapshot>("data", "genrank.json"),
   readJson<ContractBook>("public", "rent", "seoul.json"),
 ]);
+let askedFile: Promise<Asked[]> | undefined;
+/** 방을 구할 때 묻는 질문 10가지를 센 것. 글 전체를 두지 않아서 새 주는 저장본을 올릴 때만 바뀐다. */
+export const getAsked = () => (askedFile ??= readJson<Asked[]>("data", "asked.json"));
+
 let savedFiles: ReturnType<typeof loadSaved> | undefined;
 let built: { from: string; site: Site } | undefined;
 

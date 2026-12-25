@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { askedLine, askedTotal, type Asked } from "../lib/asked.ts";
 import { areaLines, gapHeadline, gapRows, side } from "../lib/gap.ts";
 import { BEHIND, eyeHeight } from "../lib/lay.ts";
 import { checkRoom, type Room } from "../lib/room.ts";
@@ -15,6 +16,16 @@ const book = JSON.parse(read("public/rent/seoul.json")) as ContractBook;
 const site = build(JSON.parse(read("data/genrank.json")) as GenRankSnapshot, book, { weeks: {}, models: [], stale: {} });
 const readme = read("README.md");
 const has = (text: string) => assert.ok(readme.includes(text), `README에 없는 말: ${text}`);
+
+test("README의 살펴보라고 한 답 수는 저장본을 다시 센 값과 같다", () => {
+  const asked = JSON.parse(read("data/asked.json")) as Asked[];
+  const total = askedTotal(asked.flatMap((q) => q.weeks));
+  const [first, second] = total.said, last = total.said.at(-1)!;
+  assert.deepEqual([first!.name, second!.name, last.name, total.how], ["관리비", "등기부등본", "방 크기", 0], "README의 이 문단을 다시 써야 한다");
+  has(`질문 ${asked.length}가지의 ${asked[0]!.weeks.length}주 답 ${total.answers}개`);
+  has(`관리비가 ${first!.answers}개로 가장 많고 등기부등본이 ${second!.answers}개입니다. 방 크기를 보라고 한 답은 ${last.answers}개로 가장 적고`);
+  has(`| ${askedLine(total)} |`);
+});
 
 test("README의 숫자는 저장본을 다시 센 값과 같다", () => {
   has(count(wolse(contractsFor(book, { scope: "seoul" })).length));

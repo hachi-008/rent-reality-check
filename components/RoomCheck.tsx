@@ -55,11 +55,13 @@ function remember(hash: string) {
 }
 
 /** 첫 화면. 같은 돈으로 계약된 두 동네의 방 크기를 재고, 아래에서 그 월세가 비싼지 본다. 넣은 숫자는 서버로 보내지 않는다. */
-export function RoomCheck({ places, picks, weeks, answers, basis, contracted, areaMax, next, start, children }: {
+export function RoomCheck({ places, picks, weeks, answers, basis, contracted, areaMax, next, asked, start, children }: {
   places: RoomPlace[]; picks: Checked[]; weeks: string[];
   /** 주마다 받은 AI 답 수. 새 주가 먼저다. */
   answers: number[];
   basis: string;
+  /** 방을 구할 때 묻는 질문의 답을 센 한 줄 */
+  asked: string;
   /** 견준 계약을 맺은 때 */
   contracted: string;
   /** 계약 자료에 담긴 가장 넓은 방(㎡) */
@@ -272,6 +274,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
         </div>
         <RoomDrawing waiting={waiting || noRent} here={shown.mine} there={shown.there} others={others} answers={sum(answers)} area={heard} onThere={compare}>
           <LayRoom money={money} here={mine} there={there} onArea={hear} />
+          <p className="told-none">{keep(asked)} <a className="clause" href="/ask">AI가 살펴보라고 한 것</a></p>
         </RoomDrawing>
         <div className="hero-result">
           {needsBook && file.state === "slow" && <SlowNotice>다 받으면 바로 재 볼게요.</SlowNotice>}

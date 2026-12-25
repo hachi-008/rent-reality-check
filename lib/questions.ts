@@ -13,8 +13,8 @@ type Question = {
   text: (ctx: Ctx) => string;
   link?: { href: string; text: string };
 } & (
-  /** ask = 중개사에게 보낼 글에 쓰는 말 */
-  | { when: "visit"; ask: (ctx: Ctx) => string }
+  /** ask = 중개사에게 보낼 글에 쓰는 말. 내가 가서 할 일이면 없다 */
+  | { when: "visit"; ask?: (ctx: Ctx) => string }
   | { when: "deposit" | "move" }
 );
 
@@ -61,6 +61,11 @@ const QUESTIONS: Question[] = [
     link: { href: `/q/${Q_LOAN}`, text: "대출 이자 보기" },
   },
   {
+    id: "measure", when: "visit", applies: always,
+    text: () => "벽에 등을 대고 휴대폰으로 방 깊이와 너비를 재 보세요. 찍으면 넓이가 나와요.",
+    link: { href: "/ask", text: "재는 방법 보기" },
+  },
+  {
     id: "registry", when: "deposit", applies: canBorrow,
     text: () => "버팀목 대출을 쓸 거면 은행에 그 집 등기부등본을 먼저 보여 주세요. 집에 문제가 있으면 대출이 안 나와요.",
   },
@@ -82,7 +87,7 @@ export const questionsFor = (ctx: Ctx) => QUESTIONS.filter((q) => q.applies(ctx)
 /** 중개사에게 보낼 글. 방을 볼 때 물어볼 것만 담는다. */
 export function brokerMessage(ctx: Ctx): string {
   const { room } = ctx;
-  const asks = questionsFor(ctx).flatMap((q) => (q.when === "visit" ? q.ask(ctx) : []));
+  const asks = questionsFor(ctx).flatMap((q) => (q.when === "visit" && q.ask ? q.ask(ctx) : []));
   return [
     `안녕하세요. ${room ? `${room.place} 보증금 ${won(room.deposit)}에 월세 ${won(room.rent)}인 ` : ""}방을 보러 가기 전에 여쭤볼 것이 있어 연락드렸습니다.`,
     "",

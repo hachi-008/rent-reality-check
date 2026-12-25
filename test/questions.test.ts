@@ -10,7 +10,7 @@ const ids = (r: Room | null, check: RoomCheck | null = null) => questionsFor({ r
 const text = (id: string, ctx: Ctx) => questionsFor(ctx).find((q) => q.id === id)!.text(ctx);
 
 test("빈 종이에는 숫자를 몰라도 되는 물어볼 것이 모두 나온다", () => {
-  assert.deepEqual(ids(null), ["fee", "swap", "registry", "refund", "report", "movein"]);
+  assert.deepEqual(ids(null), ["fee", "swap", "measure", "registry", "refund", "report", "movein"]);
   assert.match(text("report", { room: null, check: null, contracted }), /넘거나 .* 넘으면/);
 });
 

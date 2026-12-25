@@ -3,7 +3,7 @@ import { YOUTH_LOAN_CHECKED, YOUTH_LOAN_SOURCE } from "../../lib/loan-facts.ts";
 import { genrankQuestion, Q_JACHI, Q_LOAN } from "../../lib/site-info.ts";
 import { BED, DESK, ENOUGH, NEAR } from "../../lib/size.ts";
 import { CONVERSION_RATES, contractsFor, MIN_CONTRACTS, wolse } from "../../lib/verdict.ts";
-import { getSite } from "../../lib/load.ts";
+import { getAsked, getSite } from "../../lib/load.ts";
 import { ageNote, count, period } from "../../lib/words.ts";
 
 export const revalidate = 3600;
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function How() {
-  const site = await getSite();
+  const [site, asked] = await Promise.all([getSite(), getAsked()]);
   const total = wolse(contractsFor(site.book, { scope: "seoul" })).length;
   return (
     <div className="in">
@@ -31,6 +31,11 @@ export default async function How() {
         <p>보증금을 1,000만 원으로 맞춘 월세가 내 월세와 {NEAR}만 원 안쪽으로 차이 나고 집 종류가 같은 계약을 같은 돈으로 봐요. 그 계약들의 임대면적을 줄 세운 가운데 값이 방 크기예요. 지은 해도 가운데 값이에요. 그런 계약이 {MIN_CONTRACTS}건보다 적으면 재지 않아요.</p>
         <p>처음에는 AI가 가장 최근에 월세를 말한 동네와, AI가 가장 많이 말한 동네를 그 월세로 재요. 낙성대와 서울대입구처럼 동 안에 있는 이름은 그 동을 말한 것으로 세요. 역 이름만 적은 답은 빠질 수 있어요. 구간으로 말했으면 가운데 금액을 쓰고, 보증금은 1,000만 원으로 둬요. 내 돈을 넣으면 같은 돈으로 방이 가장 넓은 동네와 견줘요. 몇 건에 휘둘리지 않게 그런 계약이 {ENOUGH}건 이상인 동네에서 먼저 골라요. {site.book.areaMax}㎡보다 넓은 방은 자료에서 빼서, 실제 차이는 이와 다를 수 있어요.</p>
         <p>같은 돈에 방이 넓으면 오래된 집일 때가 많아서 지은 해를 늘 같이 적어요. 역까지 거리, 햇빛, 옵션은 신고 자료에 없어요. 가로와 세로도 없어서 그림은 모두 정사각형으로 그렸어요. 그림 속 침대는 {BED.w}×{BED.h}m, 책상은 {DESK.w}×{DESK.h}m이고 방과 같은 비율이에요. 임대면적에는 부엌과 화장실이 들어 있어서 실제로 남는 바닥은 더 좁아요.</p>
+      </section>
+
+      <section className="section read">
+        <h2>AI가 살펴보라고 한 것은 이렇게 세요</h2>
+        <p>방을 구할 때 물을 만한 GenRank.com 질문 {asked.length}가지의 답을 모아, “관리비”처럼 살펴볼 것과 “확인하세요”처럼 하라는 말이 한 문장에 같이 있는 답을 세요. <a href="/ask">센 결과와 문장 보기</a></p>
       </section>
 
       <section className="section read">
@@ -70,6 +75,7 @@ export default async function How() {
           <tbody>
             <tr><td><a href={genrankQuestion(Q_JACHI)}>GenRank.com 자취 동네 질문</a></td><td>AI가 말한 동네와 금액</td><td>측정 주 <time>{site.week}</time></td></tr>
             <tr><td><a href={genrankQuestion(Q_LOAN)}>GenRank.com 전세대출 질문</a></td><td>AI가 말한 버팀목 금리</td><td>측정 주 <time>{site.loan[0]!.week}</time></td></tr>
+            <tr><td><a href="/ask">GenRank.com 방 구하는 질문 {asked.length}가지</a></td><td>AI가 살펴보라고 한 것</td><td>측정 주 <time>{asked[0]!.weeks[0]!.week}</time></td></tr>
             <tr><td><a href="https://data.seoul.go.kr/dataList/OA-21276/S/1/datasetView.do">서울특별시 공공데이터, 서울시 부동산 전월세가 정보</a></td><td>신고된 계약</td><td><time>{site.book.from}</time> ~<time>{site.book.to}</time></td></tr>
             <tr><td><a href={YOUTH_LOAN_SOURCE}>주택도시기금 청년전용 버팀목</a></td><td>대출 금리와 한도</td><td><time>{YOUTH_LOAN_CHECKED}</time></td></tr>
             <tr><td><a href="https://www.reb.or.kr/r-one/">한국부동산원 전월세전환율</a></td><td>보증금을 맞출 때</td><td>2026년 10월, 오피스텔은 11월</td></tr>

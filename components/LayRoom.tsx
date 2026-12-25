@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { fonts } from "../lib/card.ts";
 import { cover, drawLaid, paintRoom, type Laid, type View } from "../lib/lay-draw.ts";
 import { type Axes, BEHIND, eyeHeight, focalLength, groundDistance, heading, rotation } from "../lib/lay.ts";
+import { LAY_HASH } from "../lib/site-info.ts";
 import { shareHash, type Money, type SizeRow } from "../lib/size.ts";
 import { depthLine, keep, metres, pyeong, shortName } from "../lib/words.ts";
 import { sendPicture, type Sent, SentPicture, units } from "./RoomSize.tsx";
@@ -192,11 +193,22 @@ export function LayRoom({ money, here, there, onArea }: { money: Money; here: Si
     }
   }
 
+  function open() {
+    dialog.current!.showModal();
+    setStep(byTouch() ? { at: "ready", trouble: null } : { at: "drawn", by: "hand" });
+  }
+  // 다른 화면의 "휴대폰으로 방 재 보기"가 이 주소로 온다. 새로 고칠 때 또 열리지 않게 주소에서 지운다
+  useEffect(() => {
+    if (location.hash !== LAY_HASH || !room) return;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    open();
+  }, []);
+
   const close = <button type="button" className="pick shut" onClick={() => dialog.current!.close()}>닫기</button>;
   const byHand = step.at === "drawn" && step.by === "hand";
   return (
     <>
-      <button type="button" className="pick main" disabled={!room} onClick={() => { dialog.current!.showModal(); setStep(byTouch() ? { at: "ready", trouble: null } : { at: "drawn", by: "hand" }); }}>내 방에 깔아 보기</button>
+      <button type="button" className="pick main" disabled={!room} onClick={open}>내 방에 깔아 보기</button>
       <dialog ref={dialog} className="lay" aria-label="내 방에 깔아 보기" onClose={() => { asked.current++; setStep({ at: "closed" }); }}>
         {room && (step.at === "ready" || step.at === "opening") && <>
           <Peek room={room} eye={eye} />
@@ -259,6 +271,7 @@ function Ready({ name, opening, trouble, tall, onTall, onCamera, onDrawn }: { na
       <ol>
         <li>벽에 등을 붙이고 서요.</li>
         <li>휴대폰을 눈앞에 들고 맞은편 바닥을 비춰요.</li>
+        <li>{keep("벽 아래를 두 번 찍으면 지금 있는 방의 넓이도 나와요.")}</li>
       </ol>
       <div className="field">
         <label htmlFor="lay-tall">내 키 (cm)</label>
