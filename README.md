@@ -42,7 +42,7 @@
 @media screen and (max-width: 700px) {
   :root { --side: 18px; --bars: 124px; --band: 72px; --gap-name: 142px; --gap-mid: 52px; }  /* 줄자를 화면 끝까지 길게 */
   .say { font-size: clamp(29px, 9.1vw, 38px); }  /* 가장 먼저 바꿀 숫자 */
-  .measure { display: flex; flex-direction: column; }
+  .measure { display: grid; grid-template-columns: minmax(0, 1fr); }
   .measure > .pick.main { order: -1; margin: 14px 0 6px; }  /* 큰 단추를 그림 위로 */
 }
 ```

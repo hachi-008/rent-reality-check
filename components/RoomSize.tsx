@@ -62,6 +62,9 @@ export function RoomDrawing({ waiting, here, there, others, answers, area, onThe
   // 점선에 단 이름표가 그림 위의 이름과 겹치면 이름을 점선 위로 올린다
   const dashed = area && here.room ? side(here.room.area) : 0;
   const top = outer && (dashed - side(outer.area) < 0.66 ? `max(${long(side(outer.area))}, calc(${long(dashed)} + 13px))` : long(side(outer.area)));
+  // 점선이 안쪽 방을 지나면 글은 점선 왼쪽에 두고, 이름표가 가구와 겹치면 가구를 뺀다
+  const cut = inside && dashed < side(inside.area) ? dashed : 0;
+  const bare = lined || (cut > 0 && side(inside!.area) - cut < BED.h + 0.2);
   const counted = [here, there].filter((r) => r.room).map((r) => count(r.n));
   const pulls = others.filter((r) => r.room).sort((a, b) => a.room!.area - b.room!.area || a.n - b.n);
   const end = side(there.room?.area ?? mine?.area ?? 0);
@@ -86,8 +89,8 @@ export function RoomDrawing({ waiting, here, there, others, answers, area, onThe
   return (
     <div className={waiting ? "measure waiting" : "measure"}>
       <div className="floor" aria-hidden="true" style={top ? { marginTop: `max(0px, calc(var(--strip) - 96cqw + ${top}))` } : undefined}>
-        {other && <div className={lined ? "sq other front lined" : outer === mine && mine ? "sq other front" : "sq other"} style={square(other.area)}>{lined && <Furniture area={other.area} />}{inside === other && <Inside {...other} />}</div>}
-        {mine && <div className="sq own" style={square(mine.area)}>{inside === mine && <Inside {...mine} bare={lined} />}</div>}
+        {other && <div className={lined ? "sq other front lined" : outer === mine && mine ? "sq other front" : "sq other"} style={square(other.area)}>{lined && <Furniture area={other.area} />}{inside === other && <Inside {...other} bare={bare} cut={cut} />}</div>}
+        {mine && <div className="sq own" style={square(mine.area)}>{inside === mine && <Inside {...mine} bare={bare} cut={cut} />}</div>}
         {area && here.room && <div className={area < here.room.area ? "sq typical mine" : "sq typical"} style={square(here.room.area)}><span className="tag">{shortName(here.name)} {here.room.area}㎡</span></div>}
         {above && <p className={above === mine ? "strip on" : "strip"} style={{ bottom: top! }}><b>{shortName(above.name)}</b> {bothUnits(above.area)}{lined && ", 검은 선"}{above.built && <span className={lined ? "wide" : undefined}>, {above.built}년쯤<span className="wide"> 지은 집</span></span>}{above.tail && <span className={lined ? "wide" : "tail"}>, {above.tail}</span>}</p>}
       </div>
@@ -112,9 +115,9 @@ const Marks = ({ end }: { end: number }) => (
   </div>
 );
 const Furniture = ({ area }: { area: number }) => fits(area) && <><span className="bed" style={share(BED, area)}>침대</span><span className="bed desk" style={share(DESK, area)}>책상</span></>;
-const Inside = ({ name, area, lines, bare }: { name: string; area: number; lines: string[]; bare?: boolean | null }) => <>
+const Inside = ({ name, area, lines, bare, cut }: { name: string; area: number; lines: string[]; bare: boolean | null; cut: number }) => <>
   {!bare && <Furniture area={area} />}
-  <div className="inside"><b>{shortName(name)}</b>{lines.filter(Boolean).map((l) => <span key={l}>{keep(l)}</span>)}</div>
+  <div className="inside" style={cut ? { right: `calc(${((1 - cut / side(area)) * 100).toFixed(1)}% + 6px)` } : undefined}><b>{shortName(name)}</b>{lines.filter(Boolean).map((l) => <span key={l}>{keep(l)}</span>)}</div>
 </>;
 const drawn = ({ name, said }: Named, { area, built }: NonNullable<Size["room"]>, answers: number) =>
   ({ name, area, built, tail: `AI 답 ${said}개`, lines: [`${bothUnits(area)}${built ? `, ${built}년쯤 지은 집` : ""}`, `AI 답 ${answers}개 중 ${said}개가 말한 동네`] });

@@ -55,7 +55,7 @@
     .hero .keep { align-items: stretch; gap: 8px; margin: 14px 0 10px; }
     .hero .keep > .pick { flex: 1 1 0; padding-inline: 12px; text-align: center; }
     /* 주소창이 있는 낮은 화면에서도 처음부터 보이게 그림 위로 올린다. */
-    .measure { display: flex; flex-direction: column; }
+    .measure { display: grid; grid-template-columns: minmax(0, 1fr); }
     .measure > .pick.main { order: -1; margin: 14px 0 6px; }
     .lay-pad { padding-block: 18px 32px; }
     .lay-foot { padding-block: 12px 16px; }

@@ -235,6 +235,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
   const about = claim ? placeOf(claim) : here;
   const [byDong, byGu] = [true, false].map((yes) => picks.filter((c) => (c.range !== null && places.some((p) => p.href === c.placeHref && isDong(p.place))) === yes)) as [Checked[], Checked[]];
   const measuring = claim && byDong.includes(claim) ? claim : null;
+  const noRent = text.rent !== "" && Number(text.rent) <= 0, tooBig = money.rent >= 1000 || money.deposit >= 100_000;
 
   return (
     <>
@@ -247,7 +248,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
             </div>
           )}
           <h1 className="lead">{"같은 돈이면 어느 동네 방이 더 넓을까?"}</h1>
-          <p className="lead"><span className="clause">AI가 추천한 동네를 신고된 계약으로 쟀어요.</span> <span className="clause">{measuring ? "밑줄 친 숫자를 내 돈으로 바꿔 보세요." : "밑줄 친 숫자와 동네를 바꿔 보세요."}</span></p>
+          <p className="lead"><span className="clause">AI가 추천한 동네를 신고된 계약으로 쟀어요.</span> <span className="clause">{noRent ? "월세가 있는 방만 재요." : tooBig ? "만 원 단위로 넣어 주세요." : measuring ? "밑줄 친 숫자를 내 돈으로 바꿔 보세요." : "밑줄 친 숫자와 동네를 바꿔 보세요."}</span></p>
           <RoomSentence text={text} onText={write} money={money} onHouse={(house) => pay({ house })} here={mine} there={there} waiting={waiting && (file.state === "error" ? "아직 못 쟀어요" : "재고 있어요")}
             onHere={(name) => moveTo(byName.get(name)!)} onThere={compare} others={dongs.filter((n) => n !== here.name)}
             names={<>
@@ -261,7 +262,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
         <div className="hero-result">
           {needsBook && file.state === "slow" && <SlowNotice>다 받으면 바로 재 볼게요.</SlowNotice>}
           {needsBook && file.state === "error" && <ErrorNotice onRetry={load}>넣은 숫자와 적어 둔 방은 그대로 있어요.</ErrorNotice>}
-          <p className="result" aria-live="polite">{text.rent !== "" && Number(text.rent) <= 0 ? keep(`월세가 있는 방만 재요. 아직 월세 ${won(money.rent)}으로 잰 크기예요.`) : money.rent >= 1000 || money.deposit >= 100_000 ? "만 원 단위로 넣어 주세요. 월세 68만 원이면 68이에요." : waiting ? (file.state === "error" ? "계약을 받으면 방 크기가 나와요." : "신고된 계약에서 같은 돈으로 빌린 방을 찾고 있어요.") : units(keep(sizeLine(mine, there, heard !== null)))}</p>
+          <p className="result" aria-live="polite">{noRent ? keep(`월세가 있는 방만 재요. 아직 월세 ${won(money.rent)}으로 잰 크기예요.`) : tooBig ? "만 원 단위로 넣어 주세요. 월세 68만 원이면 68이에요." : waiting ? (file.state === "error" ? "계약을 받으면 방 크기가 나와요." : "신고된 계약에서 같은 돈으로 빌린 방을 찾고 있어요.") : units(keep(sizeLine(mine, there, heard !== null)))}</p>
           {!waiting && check?.kind === "share" && check.same && <p className="read"><b>{keep(`${here.name} ${HOUSE_NAMES[check.same.house]} 계약 ${count(check.same.n)} 중 ${percent(check.same.share)}가 이보다 싸요.`)}</b></p>}
           {rank && <p className="read">{keep(rankLine(here.name, rank, here.name === start.here))}</p>}
           <div className="keep">
