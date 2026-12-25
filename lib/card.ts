@@ -27,8 +27,8 @@ export async function drawCard({ house, deposit, rent, here, there, from, font }
     return x + g.measureText(t).width;
   };
   /** 이름이 긴 동네는 폭에 맞게 줄인다 */
-  const shrink = (t: string, size: number, max: number) => {
-    g.font = `${size}px ${font.title}`;
+  const shrink = (t: string, size: number, max: number, face = font.title) => {
+    g.font = `${size}px ${face}`;
     return Math.min(size, (size * max) / g.measureText(t).width);
   };
   const rooms = [{ row: here, fill: RED, on: "#fff" }, { row: there, fill: "#fff", on: INK }];
@@ -89,7 +89,7 @@ export async function drawCard({ house, deposit, rent, here, there, from, font }
   for (let i = 0; 60 + (i * metre) / 10 < end; i++) g.fillRect(58 + (i * metre) / 10, floor, i % 5 ? 2 : 5, i % 10 ? (i % 5 ? 16 : 30) : 44);
   for (let i = 0; 60 + i * metre < end - 60; i++) text(i ? `${i}m` : "0", 60 + i * metre - (i ? 26 : -8), floor + 92, 42);
   g.fillRect(end - 6, floor - 6, 56, 126);
-  text(from, 60, 1272, 30, "#474e50", font.body);
+  text(from, 60, 1272, shrink(from, 30, 960, font.body), "#474e50", font.body);
   text(location.host, 60, 1312, 30, INK, font.body);
   return png(canvas);
 }

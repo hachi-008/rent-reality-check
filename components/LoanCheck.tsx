@@ -1,5 +1,5 @@
 import { youthLoanClaims } from "../lib/loan-claims.ts";
-import { LIMIT, MAX_DEPOSIT, MAX_SHARE, perMonth, YOUTH_LOAN_CHECKED, YOUTH_LOAN_SOURCE, YOUTH_RATES } from "../lib/loan-facts.ts";
+import { LIMIT, MAX_DEPOSIT, MAX_SHARE, perMonth, YOUTH_LOAN_2027, YOUTH_LOAN_CHECKED, YOUTH_LOAN_SOURCE, YOUTH_RATES } from "../lib/loan-facts.ts";
 import { Q_LOAN } from "../lib/site-info.ts";
 import type { GenRankSnapshot, House, QuestionWeek } from "../lib/types.ts";
 import { CONVERSION_RATES } from "../lib/verdict.ts";
@@ -22,7 +22,8 @@ export function LoanCheck({ answers, models }: { answers: QuestionWeek; models: 
       <section className="section" style={{ paddingTop: 48 }}>
         <h2>버팀목이 처음이라면</h2>
         <p className="read">나라 기금(주택도시기금)으로 전세나 반전세 보증금을 싸게 빌려주는 대출이에요. 신청은 은행에서 해요.</p>
-        <p className="read">{keep(`청년전용은 만 19~34세가 대상이에요. 부부합산 연소득 5천만 원(신혼은 7천5백만 원), 순자산 3억 4,500만 원 이하여야 해요. 2027년 신규 접수부터는 순자산 3억 7,400만 원까지예요. 보증금이 ${won(MAX_DEPOSIT)}을 넘는 집은 안 돼요.`)}</p>
+        <p className="read">{keep(`지금 청년전용은 만 19~34세가 대상이에요. 부부합산 연소득 5천만 원(신혼은 7천5백만 원), 순자산 3억 4,500만 원 이하여야 해요. 보증금이 ${won(MAX_DEPOSIT)}을 넘는 집은 안 돼요.`)}</p>
+        <p className="read">{keep(`2027년 신규 접수부터는 순자산 3억 7,400만 원까지 돼요. 정부는 2027년부터 나이를 만 ${YOUTH_LOAN_2027.age}세까지, 보증금을 ${won(YOUTH_LOAN_2027.maxDeposit)}까지 넓힌다고 2026년 12월 22일에 발표했어요. 빌리는 한도는 그대로예요. 시작하는 날은 아직 확인하지 못했으니 신청 전에 은행에 물어보세요.`)} <a href={YOUTH_LOAN_2027.source}>{"발표를\u00a0전한\u00a0기사"}</a></p>
         <p className="read">{keep(`보증금을 다 빌려주지는 않아요. 보증금의 ${MAX_SHARE * 100}%와 ${won(LIMIT)} 가운데 작은 금액까지예요. 혼자 사는 만 25세 미만 세대주는 1억 2,000만 원까지예요. 보증금 ${won(EXAMPLE)}인 방이면 ${won(EXAMPLE * MAX_SHARE)}까지 빌리고, ${won(EXAMPLE * (1 - MAX_SHARE))}은 내 돈이 있어야 해요. 그만큼 빌리면 이자는 한 달에 ${won(perMonth(EXAMPLE * MAX_SHARE, LOW))}(연 ${LOW}%)에서 ${won(perMonth(EXAMPLE * MAX_SHARE, HIGH))}(연 ${HIGH}%)이에요.`)}</p>
       </section>
       <section className="section">

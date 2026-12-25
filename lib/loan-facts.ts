@@ -15,6 +15,8 @@ export const LIMIT = 15000;
 export const MAX_SHARE = 0.8;
 /** 보증금이 이보다 크면 빌릴 수 없다. */
 export const MAX_DEPOSIT = 30000;
+/** 2026-12-22에 발표한 2027년 변경. 시행일이 나오면 위 기준을 바꾸고 이 줄을 지운다. */
+export const YOUTH_LOAN_2027 = { age: 39, maxDeposit: 40000, source: "https://biz.sbs.co.kr/article/20000354316" };
 
 /** 빌린 돈이나 보증금을 한 달 금액으로 바꾼 값 */
 export const perMonth = (amount: number, ratePercent: number) => (amount * ratePercent) / 100 / 12;
