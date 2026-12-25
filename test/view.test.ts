@@ -37,6 +37,15 @@ test("글에 동 이름이 그대로 있으면 GenRank 동네 목록에 없어�
   assert.deepEqual(places.map((p) => [p.name, p.answers.map((a) => a.week)]), [["망원동", ["2026-12-20", "2026-12-13"]]]);
 });
 
+test("글에만 적힌 이름도 그 동을 말한 답으로 센다. 역 이름은 세지 않는다", () => {
+  const { places } = build(saved(
+    week("2026-12-20", answer("추천은 봉천동입니다.", ["봉천동"])),
+    week("2026-12-13", answer("조용한 곳을 찾는다면 낙성대 쪽도 좋습니다.", [])),
+    week("2026-12-06", answer("낙성대역 근처를 추천합니다.", [])),
+  ), book, nothingNew);
+  assert.deepEqual(places.map((p) => [p.name, p.answers.map((a) => a.week)]), [["봉천동", ["2026-12-20", "2026-12-13"]]]);
+});
+
 test("새 주가 동네 이름을 바꿔도 앞서 쓰던 이름을 안다", () => {
   const before = saved(week("2026-12-20", answer("답", ["홍대입구"])));
   const [old] = build(before, book, nothingNew).places;

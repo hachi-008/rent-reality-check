@@ -48,27 +48,37 @@ export async function drawCard({ house, deposit, rent, here, there, from, font }
   const metre = 722 / Math.sqrt(Math.max(here.room!.area, there.room!.area));
   const side = (row: SizeRow) => Math.sqrt(row.room!.area) * metre;
   const [big, small] = rooms.toSorted((a, b) => b.row.room!.area - a.row.room!.area) as [typeof rooms[0], typeof rooms[0]];
-  for (const { row, fill } of [big, small]) {
-    g.fillStyle = fill;
-    g.fillRect(60, floor - side(row), side(row), side(row));
-    if (fill === RED) continue;
+  // 두 방이 거의 같으면 흰 방이 빨간 방을 덮으니 검은 선으로만 겹친다
+  const close = side(big.row) - side(small.row) <= 70, lined = close && big.fill === RED;
+  const inner = lined ? big : small;
+  const outline = () => {
     g.lineWidth = 7;
     g.strokeStyle = INK;
-    g.strokeRect(63.5, floor - side(row) + 3.5, side(row) - 7, side(row));
+    g.strokeRect(63.5, floor - side(there) + 3.5, side(there) - 7, side(there));
+  };
+  for (const { row, fill } of lined ? [big] : [big, small]) {
+    g.fillStyle = fill;
+    g.fillRect(60, floor - side(row), side(row), side(row));
+    if (row === there) outline();
   }
   const outer = `${big.row.name} ${pyeong(big.row.room!.area)}`;
-  if (side(big.row) - side(small.row) > 70) text(outer, 88, floor - side(big.row) + 62, shrink(outer, 50, side(big.row) - 56), big.on);
+  if (!close) text(outer, 88, floor - side(big.row) + 62, shrink(outer, 50, side(big.row) - 56), big.on);
   if (fits(small.row.room!.area)) {
     const top = floor - side(small.row), right = 60 + side(small.row);
     g.lineWidth = 4;
-    g.strokeStyle = small.on;
+    g.strokeStyle = inner.on;
     for (const [name, x, { w, h }] of [["침대", 60, BED], ["책상", right - DESK.w * metre, DESK]] as const) {
       g.strokeRect(x, top, w * metre, h * metre);
-      text(name, x + (w * metre) / 2 - 34, top + (h * metre) / 2 + 13, 38, small.on);
+      text(name, x + (w * metre) / 2 - 34, top + (h * metre) / 2 + 13, 38, inner.on);
     }
   }
-  text(small.row.name, 92, floor - 190, shrink(small.row.name, 64, side(small.row) - 64), small.on);
-  text(pyeong(small.row.room!.area), 92, floor - 60, 130, small.on);
+  text(inner.row.name, 92, floor - 190, shrink(inner.row.name, 64, side(small.row) - 64), inner.on);
+  const after = text(pyeong(inner.row.room!.area), 92, floor - 60, 130, inner.on) + 28;
+  if (close) {
+    outline();
+    const other = there.room!.area === here.room!.area ? `${there.name}도 같은 크기` : `${josa(there.name, "은", "는")} ${pyeong(there.room!.area)}`;
+    text(other, after, floor - 60, shrink(other, 48, side(small.row) + 28 - after), inner.on);
+  }
 
   const end = 60 + side(big.row);
   g.fillStyle = TAPE;

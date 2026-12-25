@@ -10,7 +10,7 @@ import { count, HOUSE_NAMES, josa, keep, pyeong, shortName, sizeLine } from "../
 import { Ticks } from "./Tape.tsx";
 
 /** 줄자 한 줄의 길이(m). 33㎡ 방의 한 변이 5.74m다. */
-const METRES = 6;
+export const METRES = 6;
 const side = (area: number) => Math.min(Math.sqrt(area), METRES);
 /** 1m가 어느 폭에서나 줄자의 1m와 같다. */
 const long = (metres: number) => `calc(${metres.toFixed(3)} * 100cqw / ${METRES})`;
@@ -148,7 +148,7 @@ export const SentPicture = ({ sent, alt, height }: { sent: Sent; alt: string; he
 </>;
 
 /** 두 방 그림을 보낸다. 공유 창이 없으면 단추 아래에 그림을 보여 준다. */
-export function SendRooms({ money, here, there, from }: { money: Money; here: SizeRow; there: SizeRow; from: string }) {
+export function SendRooms({ blocked, money, here, there, from }: { blocked: boolean; money: Money; here: SizeRow; there: SizeRow; from: string }) {
   const [card, setCard] = useState<Sent | null>(null);
   const [failed, setFailed] = useState(false);
   async function send() {
@@ -163,7 +163,7 @@ export function SendRooms({ money, here, there, from }: { money: Money; here: Si
   }
   return (
     <>
-      <button type="button" className="pick" disabled={!here.room || !there.room} onClick={send}>친구에게 그림 보내기</button>
+      <button type="button" className="pick" disabled={blocked || !here.room || !there.room} onClick={send}>친구에게 그림 보내기</button>
       <div className="sent" role="status">
         {failed && <p>이 브라우저에서는 그림을 만들지 못했어요.</p>}
         {card && <SentPicture sent={card} alt={sizeLine(here, there)} height={300} />}

@@ -8,7 +8,7 @@ import { isDong, newestTold, opening, rankOf, START_MONEY, startSizes } from "..
 import type { ContractBook, GenRankSnapshot } from "../lib/types.ts";
 import { contractsFor, convertedRent, histogram, wolse } from "../lib/verdict.ts";
 import { build } from "../lib/view.ts";
-import { count, josa, percent, roomLines } from "../lib/words.ts";
+import { count, dayName, josa, percent, roomLines } from "../lib/words.ts";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const book = JSON.parse(read("public/rent/seoul.json")) as ContractBook;
@@ -19,9 +19,14 @@ const has = (text: string) => assert.ok(readme.includes(text), `README에 없는
 test("README의 숫자는 저장본을 다시 센 값과 같다", () => {
   has(count(wolse(contractsFor(book, { scope: "seoul" })).length));
   has(`동네 화면은 ${site.places.length}개`);
+  has(`저장해 둔 ${site.jachi.length}주치 답`);
+  has(`**${site.jachi.length}주 답을 모아 본 그림.**`);
+  const day = (iso: string) => `${Number(iso.slice(0, 4))}년 ${dayName(iso)}`;
+  has(`계약 자료는 ${day(book.from)}부터 ${dayName(book.to)}까지 맺은 것입니다`);
 
   const { money, claim, here, there } = opening(site, newestTold(site.claims));
   assert.ok(claim && there, "처음 화면에 올릴 AI의 월세가 없다");
+  has(`${day(claim.week)} 주에 AI는`);
   const suyu = site.claims.find((c) => c.week === claim.week && c.placeName === "수유동");
   assert.ok(suyu?.verdict.kind === "band", "README가 예로 든 수유동 월세가 이 주에 없다");
   has(`"수유동 ${suyu.said}"를 누르면`);

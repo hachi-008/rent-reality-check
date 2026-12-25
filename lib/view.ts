@@ -1,6 +1,6 @@
 import { extractClaims } from "./claims.ts";
 import type { NewWeeks } from "./genrank.ts";
-import { displayName, findNames, resolvePlace } from "./places.ts";
+import { findNames, resolvePlace } from "./places.ts";
 import { Q_JACHI, Q_LOAN } from "./site-info.ts";
 import type { AiAnswer, ContractBook, GenRankSnapshot, Model, Place, QuestionWeek, Verdict } from "./types.ts";
 import { contractsFor, convertedRent, histogram, judge, wolse } from "./verdict.ts";
@@ -112,12 +112,12 @@ function buildPlaces(weeks: QuestionWeek[], modelName: (id: string) => string): 
       }
     }
   }
-  // 글에 동 이름이 있는데 GenRank 동네 목록에 없는 답도 그 동네를 말한 답이다. "신림·봉천"은 세고 "신림역"은 세지 않는다
+  // 글에 동 이름이 있는데 GenRank 동네 목록에 없는 답도 그 동네를 말한 답이다. "신림·봉천"과 "낙성대"는 세고 "신림역"은 세지 않는다
   for (const page of pages.values()) {
     for (const { week, answers } of weeks) {
       for (const answer of answers) {
         if (page.answers.some((a) => a.week === week && a.modelId === answer.modelId)) continue;
-        const said = sentencesAbout(answer.text, page.name, page.place).filter((s) => findNames(s).some((n) => displayName(n.name) === page.name && s[n.end - 1] !== "역"));
+        const said = sentencesAbout(answer.text, page.name, page.place).filter((s) => findNames(s).some((n) => keyOf(resolvePlace(n.name)) === keyOf(page.place) && s[n.end - 1] !== "역"));
         if (page.place.scope === "dongs" && said.length > 0) page.answers.push(rowOf(answer, week, said));
       }
     }

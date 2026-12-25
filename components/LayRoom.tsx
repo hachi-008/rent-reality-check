@@ -208,7 +208,7 @@ export function LayRoom({ money, here, there, onArea }: { money: Money; here: Si
         {room && (live || drawn) && <>
           <div className="lay-stage">
             {live && <video ref={video} playsInline muted autoPlay />}
-            <canvas ref={canvas} role="img" tabIndex={drawn ? 0 : -1} aria-label={live ? `카메라에 비친 바닥에 깐 ${room.name} 방` : `눈높이에서 본 ${room.name} 방. 화살표 키로 둘러봐요.`}
+            <canvas ref={canvas} role="img" tabIndex={drawn ? 0 : -1} aria-label={live ? `카메라에 비친 바닥에 깐 ${room.name} 방` : `눈높이에서 본 ${room.name} 방.${byTouch() ? "" : " 화살표 키로 둘러봐요."}`}
               onClick={byHand ? undefined : setFront} onPointerDown={byHand ? hold : undefined} onPointerMove={byHand ? drag : undefined} onKeyDown={byHand ? turnByKey : undefined} />
             {live && <p className="lay-aim">{aim === null ? "조금 더 숙여요" : aim < CLOSEST ? "조금 더 올려요" : metres(aim)}</p>}
             {/* shortcut: 눕힌 화면의 각도는 바로잡지 않고 세워 달라고만 한다, 눕혀 쓰려는 사람이 있으면 screen.orientation.angle만큼 돌린다 */}
@@ -300,7 +300,7 @@ function Stood({ room: { name, area }, other, byHand }: { room: Laid; other: Lai
   return (
     <>
       <p className="lay-say" role="status">{other ? depthLine(name, side, `${other.name} 방`, Math.sqrt(other.area)) : `${name} 방에 서서 본 눈높이예요`}</p>
-      <p>{keep(`${area}㎡를 한 변 ${metres(side)} 정사각형으로 그렸어요. ${byHand ? "끌거나 화살표 키로 둘러봐요." : "휴대폰을 눈앞에 들고 둘러봐요."}`)}</p>
+      <p>{keep(`${area}㎡를 한 변 ${metres(side)} 정사각형으로 그렸어요. ${byHand ? (byTouch() ? "끌어서 둘러봐요." : "끌거나 화살표 키로 둘러봐요.") : "휴대폰을 눈앞에 들고 둘러봐요."}`)}</p>
       {/* shortcut: 처음 화면의 주소만 담은 그림이다, 넣은 돈까지 넘겨야 하면 QR을 그 자리에서 그린다 */}
       {byHand && !byTouch() && <p className="lay-qr"><img src="/qr.svg" alt="rent-reality-check-rosy.vercel.app 주소가 담긴 QR 코드" width={112} height={112} /><span>{keep("지금 있는 방 바닥에 깔려면 휴대폰 카메라로 이 QR을 찍고, 열린 화면에서 “내 방에 깔아 보기”를 누르세요.")}</span></p>}
     </>
