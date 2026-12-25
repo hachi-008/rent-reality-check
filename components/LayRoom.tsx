@@ -13,7 +13,7 @@ const TROUBLES = {
   insecure: "주소가 https로 시작해야 카메라를 쓸 수 있어요.",
   denied: "카메라를 허용하지 않아서 비출 수 없어요. 브라우저 설정에서 이 사이트의 카메라를 허용해 주세요.",
   none: "쓸 수 있는 카메라를 찾지 못했어요. 다른 앱이 카메라를 쓰고 있으면 끄고 다시 눌러 주세요.",
-  tiltDenied: "기울기 센서를 허용하지 않아서 바닥을 찾을 수 없어요. 브라우저를 완전히 닫았다가 열면 다시 물어봐요.",
+  tiltDenied: "기울기 센서를 허용하지 않아서 바닥을 찾을 수 없어요. 브라우저를 완전히 닫았다가 열거나, 사이트 설정에서 동작 센서를 허용해 주세요.",
   noTilt: "이 기기는 기울기를 알려 주지 않아서 바닥을 찾을 수 없어요.",
 };
 type Trouble = keyof typeof TROUBLES;
@@ -81,6 +81,8 @@ export function LayRoom({ money, here, there, onArea }: { money: Money; here: Si
   useEffect(() => {
     if (!stream) return;
     video.current!.srcObject = stream;
+    // 전화가 오거나 다른 앱이 카메라를 가져가면 화면이 멈춘 채 거리만 바뀐다
+    stream.getVideoTracks()[0]!.onended = () => setStep({ at: "ready", trouble: "none" });
     return () => stop(stream);
   }, [stream]);
 
@@ -260,7 +262,7 @@ function Ready({ name, opening, trouble, tall, onTall, onCamera, onDrawn }: { na
       </ol>
       <div className="field">
         <label htmlFor="lay-tall">내 키 (cm)</label>
-        <input id="lay-tall" ref={box} type="number" inputMode="decimal" min={100} max={220} step="any" required disabled={opening} value={tall} onChange={(e) => onTall(e.target.value)} />
+        <input id="lay-tall" ref={box} type="number" inputMode="decimal" min={100} max={220} step="any" required disabled={opening} value={tall} onFocus={(e) => e.target.select()} onChange={(e) => onTall(e.target.value)} />
       </div>
       {trouble && <p className="notice" role="alert">{TROUBLES[trouble]}</p>}
       <button type="button" className={trouble ? "pick" : "pick main"} disabled={opening} onClick={() => box.current!.reportValidity() && onCamera()}>{opening ? "카메라를 켜고 있어요" : trouble ? "카메라 다시 켜 보기" : "카메라로 비춰 보기"}</button>
@@ -298,7 +300,9 @@ function Stood({ room: { name, area }, other, byHand }: { room: Laid; other: Lai
   return (
     <>
       <p className="lay-say" role="status">{other ? depthLine(name, side, `${other.name} 방`, Math.sqrt(other.area)) : `${name} 방에 서서 본 눈높이예요`}</p>
-      <p>{keep(`${area}㎡를 한 변 ${metres(side)} 정사각형으로 그렸어요. ${byHand ? "끌거나 화살표 키로 둘러봐요. 휴대폰 카메라로 비추면 지금 있는 방 바닥에 깔려요." : "휴대폰을 눈앞에 들고 둘러봐요."}`)}</p>
+      <p>{keep(`${area}㎡를 한 변 ${metres(side)} 정사각형으로 그렸어요. ${byHand ? "끌거나 화살표 키로 둘러봐요." : "휴대폰을 눈앞에 들고 둘러봐요."}`)}</p>
+      {/* shortcut: 처음 화면의 주소만 담은 그림이다, 넣은 돈까지 넘겨야 하면 QR을 그 자리에서 그린다 */}
+      {byHand && !byTouch() && <p className="lay-qr"><img src="/qr.svg" alt="rent-reality-check-rosy.vercel.app 주소가 담긴 QR 코드" width={112} height={112} /><span>{keep("지금 있는 방 바닥에 깔려면 휴대폰 카메라로 이 QR을 찍고, 열린 화면에서 “내 방에 깔아 보기”를 누르세요.")}</span></p>}
     </>
   );
 }

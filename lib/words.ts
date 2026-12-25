@@ -136,7 +136,7 @@ export function roomLines(place: string, check: RoomCheck): { result: string; de
 /** 이 동네 방이 같은 돈으로 좁은 편인지 넓은 편인지 */
 export function rankLine(name: string, { narrow, wide, of }: Rank, mostSaid: boolean): string {
   const [at, size] = narrow <= wide ? [narrow, "좁아요"] : [wide, "넓어요"];
-  return `${mostSaid ? "AI가 가장 많이 말한 " : ""}${josa(name, "은", "는")} 같은 돈이면 동\u00a0${of}곳 중 ${at === 1 ? "방이 가장" : `${at}번째로 방이`} ${size}. 계약이 ${ENOUGH}건 이상인 곳만 셌어요.`;
+  return `${mostSaid ? "AI가 가장 많이 말한 " : ""}${josa(name, "은", "는")} 같은 돈이면 AI 답에 나온 동\u00a0${of}곳 중 ${at === 1 ? "방이 가장" : `${at}번째로 방이`} ${size}. 계약이 ${ENOUGH}건 이상인 곳만 셌어요.`;
 }
 
 export const placeLine = (place: string, { n, deposit, rent }: { n: number; deposit: number; rent: number }) =>

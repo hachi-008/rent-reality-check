@@ -50,7 +50,7 @@ export function BudgetRuler({ places, start, week, answers }: { places: BudgetPl
         <fieldset className="fields" aria-label="내 조건">
           <div className="field">
             <label htmlFor="cash">내 돈으로 낼 보증금 (만 원)</label>
-            <input autoComplete="off" id="cash" type="number" inputMode="numeric" min={0} max={50000} step={100} value={cash}
+            <input autoComplete="off" id="cash" type="number" inputMode="numeric" min={0} max={50000} step={100} value={cash} onFocus={(e) => e.target.select()}
               onChange={(e) => { setCash(e.target.value); change({ cash: Math.max(0, Number(e.target.value) || 0) }); }} />
           </div>
           <label className="check">

@@ -27,12 +27,12 @@ for (const q of Object.values(saved.questions)) q.weeks = q.weeks.filter((w) => 
 const site = build(saved, book, { weeks: {}, models: [], stale: {} });
 const rows = gapRows(site.claims);
 
-test("12-22 저장본: 24가지 중 9가지는 통째로 낮고, 11가지는 가운데 값이 안에 있고, 4가지는 통째로 높다", () => {
-  assert.deepEqual(rows.map(side), [...Array(9).fill("below"), ...Array(11).fill("across"), ...Array(4).fill("above")]);
+test("12-22 저장본: 25가지 중 9가지는 통째로 낮고, 11가지는 가운데 값이 안에 있고, 5가지는 통째로 높다", () => {
+  assert.deepEqual(rows.map(side), [...Array(9).fill("below"), ...Array(11).fill("across"), ...Array(5).fill("above")]);
   const times = rows.flatMap((r) => r.claims.map(() => side(r)));
-  assert.deepEqual([times.length, times.filter((s) => s === "below").length, times.filter((s) => s === "above").length], [38, 21, 4]);
+  assert.deepEqual([times.length, times.filter((s) => s === "below").length, times.filter((s) => s === "above").length], [39, 21, 5]);
   // "중위 53만~55만 원"처럼 구간으로 말한 중위 시세
-  assert.deepEqual(rows.slice(-4).map((r) => r.placeName).toSorted(), ["구의동", "군자동", "망원동", "자양동"]);
+  assert.deepEqual(rows.slice(-5).map((r) => r.placeName).toSorted(), ["구의동", "군자동", "망원동", "신림동", "자양동"]);
   // "낙성대(봉천동)"과 "봉천동"은 같은 계약을 센 것이라 금액이 같으면 1가지다
   assert.deepEqual(rows.filter((r) => r.said === "45만~60만 원" && r.href === "/n/%EB%B4%89%EC%B2%9C%EB%8F%99").map((r) => r.placeName), ["봉천동"]);
   assert.deepEqual([rows[0]!.placeName, rows[0]!.said, rows[0]!.from, rows[0]!.to], ["창동", "30만 원대", -20, -10]);
@@ -77,5 +77,5 @@ test("넓이는 ㎡나 평이 숫자와 함께 적힌 답만 세고, 월세는 �
   const texts = ["전용 6평 안팎 원룸", "3~4평 방", "33㎡ 이하", "8월 평균 월세 50만 원", "상위 10 평균", "방이 넓은 편"];
   const range = { from: 30, to: 40 };
   const claims = [["20", "신림동", range], ["20", "봉천동", range], ["13", "신림동", range], ["06", "서울", range], ["05", "노원구", null]].map(([day, placeName, range]) => ({ week: `2026-12-${day}`, model: "가", placeName, range }) as Checked);
-  assert.deepEqual(areaLines(texts, claims), ["AI 답 6개 중 방 넓이를 적은 답은 3개예요", "동네나 구의 월세를 금액으로 말한 답은 2개예요. 고시원 값은 뺐어요. 넓이는 ㎡나 평이 적힌 답을 모두 셌어요."]);
+  assert.deepEqual(areaLines(texts, claims), ["AI 답 6개 중 방 넓이를 적은 답은 3개예요", "동네나 구의 월세를 금액으로 말한 답은 2개예요. 고시원이 섞인 값은 뺐어요. 넓이는 ㎡나 평이 적힌 답을 모두 셌어요."]);
 });

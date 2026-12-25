@@ -94,7 +94,7 @@ test("좁은 편인지 넓은 편인지는 같은 돈 계약이 30건 이상인 
   assert.deepEqual(rankOf(rows, "다동"), { narrow: 3, wide: 3, of: 5 });
   assert.equal(rankOf(rows, "바동"), null);
   assert.equal(rankOf(rows.slice(1), "다동"), null);
-  assert.equal(rankLine("다동", rankOf(rows, "다동")!, true), "AI가 가장 많이 말한 다동은 같은 돈이면 동\u00a05곳 중 3번째로 방이 좁아요. 계약이 30건 이상인 곳만 셌어요.");
-  assert.equal(rankLine("가동", rankOf(rows, "가동")!, false), "가동은 같은 돈이면 동\u00a05곳 중 방이 가장 좁아요. 계약이 30건 이상인 곳만 셌어요.");
-  assert.equal(rankLine("라동", rankOf(rows, "라동")!, false), "라동은 같은 돈이면 동\u00a05곳 중 2번째로 방이 넓어요. 계약이 30건 이상인 곳만 셌어요.");
+  assert.equal(rankLine("다동", rankOf(rows, "다동")!, true), "AI가 가장 많이 말한 다동은 같은 돈이면 AI 답에 나온 동\u00a05곳 중 3번째로 방이 좁아요. 계약이 30건 이상인 곳만 셌어요.");
+  assert.equal(rankLine("가동", rankOf(rows, "가동")!, false), "가동은 같은 돈이면 AI 답에 나온 동\u00a05곳 중 방이 가장 좁아요. 계약이 30건 이상인 곳만 셌어요.");
+  assert.equal(rankLine("라동", rankOf(rows, "라동")!, false), "라동은 같은 돈이면 AI 답에 나온 동\u00a05곳 중 2번째로 방이 넓어요. 계약이 30건 이상인 곳만 셌어요.");
 });

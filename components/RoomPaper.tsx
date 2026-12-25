@@ -119,7 +119,7 @@ function Sheet({ room, check, contracted, printing, onPrint, onEdit, onRemove }:
           <tr>
             <th scope="row">{room ? <label htmlFor={`fee-${room.id}`}>들은 관리비<span className="sr"> (만 원)</span></label> : "들은 관리비"}</th>
             <td>
-              {room ? <input id={`fee-${room.id}`} type="number" inputMode="decimal" min={0} step="any" value={room.fee ?? ""} onChange={(e) => onEdit({ fee: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })} /> : <Gap />}
+              {room ? <input id={`fee-${room.id}`} type="number" inputMode="decimal" min={0} step="any" value={room.fee ?? ""} onFocus={(e) => e.target.select()} onChange={(e) => onEdit({ fee: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })} /> : <Gap />}
               만{"\u00a0"}원
               {room && room.fee !== null && <p>월세와 더하면 <b>{keep(`한 달에 ${won(room.rent + room.fee)}`)}</b>이에요.</p>}
             </td>

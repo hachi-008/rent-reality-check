@@ -36,9 +36,9 @@ export function RoomSentence({ text, onText, money, onHouse, names, others, here
   return (
     <div className="say" role="group" aria-label="내 보증금과 월세, 견줄 동네">
       <p>
-        <span className="num"><input id="room-deposit" type="number" inputMode="numeric" min={0} step={100} aria-label="보증금 (만 원)" style={wide(text.deposit)} value={text.deposit} onChange={(e) => onText({ deposit: e.target.value })} onBlur={() => onText({}, true)} /><small aria-hidden="true">보증금(만 원)</small></span>
+        <span className="num"><input id="room-deposit" type="number" inputMode="numeric" min={0} step={100} aria-label="보증금 (만 원)" style={wide(text.deposit)} value={text.deposit} onFocus={(e) => e.target.select()} onChange={(e) => onText({ deposit: e.target.value })} onBlur={() => onText({}, true)} /><small aria-hidden="true">보증금(만 원)</small></span>
         <span>에</span>{" "}
-        <span className="num"><input id="room-rent" type="number" inputMode="decimal" min={1} step="any" aria-label="월세 (만 원)" style={wide(text.rent)} value={text.rent} onChange={(e) => onText({ rent: e.target.value })} onBlur={() => onText({}, true)} /><small aria-hidden="true">월세(만 원)</small></span>
+        <span className="num"><input id="room-rent" type="number" inputMode="decimal" min={1} step="any" aria-label="월세 (만 원)" style={wide(text.rent)} value={text.rent} onFocus={(e) => e.target.select()} onChange={(e) => onText({ rent: e.target.value })} onBlur={() => onText({}, true)} /><small aria-hidden="true">월세(만 원)</small></span>
         <span>이면</span>
         <select id="room-house" className="kind" aria-label="집 종류" value={money.house} onChange={(e) => onHouse(e.target.value as House)}>
           {HOUSES.map((h) => <option key={h} value={h}>{HOUSE_NAMES[h]}</option>)}
@@ -52,14 +52,16 @@ export function RoomSentence({ text, onText, money, onHouse, names, others, here
 
 /** 두 방의 바닥을 겹쳐 놓고 노란 줄자로 잰다. 줄자 끝을 당기면 견줄 동네가 바뀐다. */
 export function RoomDrawing({ waiting, here, there, others, answers, area, onThere, children }: { waiting: boolean; here: Spot; there: Spot; others: SizeRow[]; answers: number; area: number | null; onThere: (name: string) => void; /** 줄자 바로 아래에 둘 단추 */ children?: React.ReactNode }) {
-  const mine = area ? { name: "내 방", area, built: null, tail: "", lines: [bothUnits(area)] } : here.room && drawn(here, here.room, answers);
+  const mine = area ? { name: "본 방", area, built: null, tail: "", lines: [bothUnits(area)] } : here.room && drawn(here, here.room, answers);
   const other = there.room && drawn(there, there.room, answers);
   const outer = mine && other ? (mine.area > other.area ? mine : other) : null;
   // 빨간 방이 아주 조금 크면 흰 방에 덮여 테두리만 남는다. 그때는 다른 방을 검은 선으로만 겹치고 이름은 그림 위에 둔다
   const lined = !area && mine && other && outer === mine && side(mine.area) - side(other.area) < 0.3;
   const inside = mine && other ? (outer === mine && !lined ? other : mine) : mine || other;
   const above = lined ? other : outer;
-  const top = outer && long(side(outer.area));
+  // 점선에 단 이름표가 그림 위의 이름과 겹치면 이름을 점선 위로 올린다
+  const dashed = area && here.room ? side(here.room.area) : 0;
+  const top = outer && (dashed - side(outer.area) < 0.66 ? `max(${long(side(outer.area))}, calc(${long(dashed)} + 13px))` : long(side(outer.area)));
   const counted = [here, there].filter((r) => r.room).map((r) => count(r.n));
   const pulls = others.filter((r) => r.room).sort((a, b) => a.room!.area - b.room!.area || a.n - b.n);
   const end = side(there.room?.area ?? mine?.area ?? 0);
@@ -98,7 +100,7 @@ export function RoomDrawing({ waiting, here, there, others, answers, area, onThe
         <div className="case" style={{ left: long(end) }} />
       </div>
       {children}
-      {counted.length > 0 && <p className="counted">신고된 계약 {counted.join("과 ")}의 가운데 크기예요. <span className="clause">AI 답 <a href={genrankQuestion(Q_JACHI)}>출처: GenRank.com</a></span></p>}
+      {counted.length > 0 && <p className="counted">신고된 계약 {counted.join("과 ")}의 가운데 크기예요. 부엌과 화장실까지 합친 넓이라 남는 바닥은 더 좁아요. <span className="clause">AI 답 <a href={genrankQuestion(Q_JACHI)}>출처: GenRank.com</a></span></p>}
     </div>
   );
 }

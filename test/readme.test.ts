@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { areaLines, gapRows, side } from "../lib/gap.ts";
+import { areaLines, gapHeadline, gapRows, side } from "../lib/gap.ts";
+import { BEHIND, eyeHeight } from "../lib/lay.ts";
 import { checkRoom, type Room } from "../lib/room.ts";
 import { isDong, newestTold, opening, rankOf, START_MONEY, startSizes } from "../lib/size.ts";
 import type { ContractBook, GenRankSnapshot } from "../lib/types.ts";
@@ -25,24 +26,31 @@ test("README의 숫자는 저장본을 다시 센 값과 같다", () => {
   assert.ok(suyu?.verdict.kind === "band", "README가 예로 든 수유동 월세가 이 주에 없다");
   has(`"수유동 ${suyu.said}"를 누르면`);
   has(`수유동 계약 ${suyu.verdict.n}건 가운데 ${suyu.said}가 ${(suyu.verdict.share * 100).toFixed(1)}%`);
-  has(`AI가 ${josa(there.name, "은", "는")} 월세 ${claim.said}도 가능하다고 말했습니다`);
-  assert.match(claim.quote, /가능하다/);
+  has(`AI는 ${josa(there.name, "이", "가")} 월세 ${claim.said}도 가능하다는 중개사 답변을 옮겼습니다. 그 가운데인 ${money.rent}만 원에`);
+  assert.match(claim.quote, /가능하다는 중개사 답변/);
   has(`${money.deposit}에 ${money.rent}이면 AI가 가장 많이 말한 ${here.name}은 ${here.room!.area}㎡, ${there.name}은 ${there.room!.area}㎡`);
   has(`${there.name} 쪽이 ${here.room!.built! - there.room!.built!}년 더 오래된 집`);
 
   const [noArea, rents] = areaLines(site.jachi.flatMap((w) => w.answers.map((a) => a.text)), site.claims);
   const [total, area] = noArea.match(/\d+/g)!;
-  has(`답 ${total}개 중 동네나 구의 월세를 금액으로 말한 답은 고시원 값을 빼고 ${rents.match(/\d+/)![0]}개이고, 방 넓이를 ㎡나 평으로 적은 답은 ${area}개입니다`);
+  has(`답 ${total}개 중 동네나 구의 월세를 금액으로 말한 답은 고시원이 섞인 값을 빼고 ${rents.match(/\d+/)![0]}개이고, 방 넓이를 ㎡나 평으로 적은 답은 ${area}개입니다`);
   const said = (name: string) => site.places.find((p) => p.name === name)!.answers.length;
   has(`${here.name}은 답 ${site.jachi.reduce((a, w) => a + w.answers.length, 0)}개 중 ${said(here.name)}개에 나옵니다`);
   has(`${there.name}은 답 ${said(there.name)}개에만 나오는데, ${money.deposit}에 ${money.rent}로 계약된 방이 ${here.name}보다 ${Math.round(there.room!.area - here.room!.area)}㎡ 넓습니다`);
   has(`답 ${said("화곡동")}개에 나온 화곡동은 넓은 쪽입니다`);
+  assert.deepEqual(site.places.slice(0, 2).map((p) => p.name), [here.name, "신림동"]);
+  has(`그다음은 ${said("신림동")}개에 나온 신림동입니다`);
+  const compared: number[] = [];
   for (const rent of [35, 40, 45, 50, 55, 60]) {
     const dongs = startSizes(site, { ...START_MONEY, rent }).sizes.filter((_, i) => isDong(site.places[i]!.place));
     assert.ok(rankOf(dongs, here.name)!.narrow <= 4, `월세 ${rent}만 원에서 ${here.name}이 좁은 쪽 4번째 안이 아니다`);
+    compared.push(rankOf(dongs, here.name)!.of);
     const wide = rankOf(dongs, "화곡동");
     assert.ok(!wide || wide.wide < wide.narrow, `월세 ${rent}만 원에서 화곡동이 넓은 쪽이 아니다`);
   }
+  has(`월세에 따라 ${Math.min(...compared)}곳에서 ${Math.max(...compared)}곳입니다`);
+  const eye = eyeHeight(165);
+  has(`눈높이보다 10cm 낮게 들면 4.4m가 ${(((4.4 - BEHIND) * eye) / (eye - 0.1) + BEHIND).toFixed(1)}m쯤으로 나옵니다`);
 
   const room: Room = { place: "봉천동", house: "단독다가구", deposit: 2000, rent: 68, area: null };
   const check = checkRoom(contractsFor(book, site.places.find((p) => p.name === room.place)!.place), room);
@@ -55,7 +63,8 @@ test("README의 숫자는 저장본을 다시 센 값과 같다", () => {
   const sides = gapRows(site.claims).map(side);
   has(`${sides.length}가지 중 ${sides.filter((s) => s === "below").length}가지`);
   const above = sides.filter((s) => s === "above").length;
-  has(above ? `${above}가지는` : "구간 전체가 더 높은 것은 없습니다");
+  has(above ? `${above}가지는 구간 전체가 더 높습니다` : "구간 전체가 더 높은 것은 없습니다");
+  has(gapHeadline(gapRows(site.claims)).join(" "));
 });
 
 test("줄자는 1만 원마다 한 칸이고 120만 원 이상은 마지막 칸에 모은다", () => {

@@ -80,7 +80,7 @@ export function areaLines(texts: string[], claims: Pick<Checked, "week" | "model
   const rent = new Set(claims.filter((c) => c.range && c.placeName !== "서울").map((c) => `${c.week} ${c.model}`)).size;
   return [
     `AI 답 ${texts.length}개 중 방 넓이를 적은 답은 ${area}개예요`,
-    `동네나 구의 월세를 금액으로 말한 답은 ${rent}개예요. 고시원 값은 뺐어요. 넓이는 ㎡나 평이 적힌 답을 모두 셌어요.`,
+    `동네나 구의 월세를 금액으로 말한 답은 ${rent}개예요. 고시원이 섞인 값은 뺐어요. 넓이는 ㎡나 평이 적힌 답을 모두 셌어요.`,
   ];
 }
 

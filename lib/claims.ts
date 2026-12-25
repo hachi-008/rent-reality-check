@@ -140,9 +140,7 @@ function claimsInSentence(raw: string, heads: string[], context: string): Found[
     const next = groups.find((g) => g.start >= end);
     // "월세 30만 원대도 가능한 수유동"은 뒤에 나온 동네의 금액이라 앞이나 제목에 붙이지 않는다
     if (next && !/[,.(]/.test(text.slice(end, next.start)) && !groups.some((g) => g.end <= start)) continue;
-    // 제목에서 가져온 동네라도 이 문장이 뒤에서 따로 짚으면 그쪽 금액이 그 동네의 것이다
-    const later = named.filter((g) => g.start >= end).flatMap((g) => g.spots.map((s) => s.name));
-    const spots = subjectBefore(start).filter((s) => !later.includes(s.name));
+    const spots = subjectBefore(start);
     found.push({ at: start, spots, said, label });
     const most = AMOUNT_THEN_MOST.exec(text.slice(end));
     if (most && !HEDGED.test(text.slice(end + most[0].length))) found.push({ at: end, spots, ...extreme(most[1]!) });

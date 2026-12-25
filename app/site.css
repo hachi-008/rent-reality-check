@@ -438,6 +438,8 @@ html:has(.lay[open]) { overflow: hidden; }
 @media (orientation: landscape) and (pointer: coarse) { .lay-upright { display: grid; } }
 .lay-foot { padding: 18px max(var(--side), calc(50% - 560px)) 22px; line-height: 1.5; }
 .lay-foot, .lay-foot .sent { display: grid; gap: 10px; }
+.lay-qr { display: flex; align-items: center; gap: 16px; }
+.lay-qr img { display: block; background: #fff; }
 .lay-say { font: 400 27px/1.25 var(--title); text-wrap: balance; }
 .lay-row { display: flex; gap: 8px; }
 .lay-row .pick { flex: 1; line-height: 1.25; }

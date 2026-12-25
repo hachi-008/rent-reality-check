@@ -26,6 +26,11 @@ export async function drawCard({ house, deposit, rent, here, there, from, font }
     g.fillText(t, x, y);
     return x + g.measureText(t).width;
   };
+  /** 이름이 긴 동네는 폭에 맞게 줄인다 */
+  const shrink = (t: string, size: number, max: number) => {
+    g.font = `${size}px ${font.title}`;
+    return Math.min(size, (size * max) / g.measureText(t).width);
+  };
   const rooms = [{ row: here, fill: RED, on: "#fff" }, { row: there, fill: "#fff", on: INK }];
 
   g.fillStyle = "#e6eaea";
@@ -35,14 +40,12 @@ export async function drawCard({ house, deposit, rent, here, there, from, font }
     const color = fill === RED ? RED : INK;
     const line = `${josa(row.name, "은", "는")} ${row.room!.area}`;
     const y = 236 + i * 106;
-    // 이름이 긴 동네는 폭에 맞게 줄인다
-    g.font = `92px ${font.title}`;
-    const size = Math.min(92, (92 * 880) / g.measureText(line).width);
+    const size = shrink(line, 92, 880);
     text("㎡", text(line, 60, y, size, color) + 4, y, size * 0.72, color, font.body);
   });
 
-  const floor = 1160;
-  const metre = 770 / Math.sqrt(Math.max(here.room!.area, there.room!.area));
+  const floor = 1112;
+  const metre = 722 / Math.sqrt(Math.max(here.room!.area, there.room!.area));
   const side = (row: SizeRow) => Math.sqrt(row.room!.area) * metre;
   const [big, small] = rooms.toSorted((a, b) => b.row.room!.area - a.row.room!.area) as [typeof rooms[0], typeof rooms[0]];
   for (const { row, fill } of [big, small]) {
@@ -53,7 +56,8 @@ export async function drawCard({ house, deposit, rent, here, there, from, font }
     g.strokeStyle = INK;
     g.strokeRect(63.5, floor - side(row) + 3.5, side(row) - 7, side(row));
   }
-  if (side(big.row) - side(small.row) > 70) text(`${big.row.name} ${pyeong(big.row.room!.area)}`, 88, floor - side(big.row) + 62, 50, big.on);
+  const outer = `${big.row.name} ${pyeong(big.row.room!.area)}`;
+  if (side(big.row) - side(small.row) > 70) text(outer, 88, floor - side(big.row) + 62, shrink(outer, 50, side(big.row) - 56), big.on);
   if (fits(small.row.room!.area)) {
     const top = floor - side(small.row), right = 60 + side(small.row);
     g.lineWidth = 4;
@@ -63,10 +67,10 @@ export async function drawCard({ house, deposit, rent, here, there, from, font }
       text(name, x + (w * metre) / 2 - 34, top + (h * metre) / 2 + 13, 38, small.on);
     }
   }
-  text(small.row.name, 92, floor - 190, 64, small.on);
+  text(small.row.name, 92, floor - 190, shrink(small.row.name, 64, side(small.row) - 64), small.on);
   text(pyeong(small.row.room!.area), 92, floor - 60, 130, small.on);
 
-  const end = 60 + side(there);
+  const end = 60 + side(big.row);
   g.fillStyle = TAPE;
   g.fillRect(60, floor, end - 60, 104);
   g.fillStyle = "#b98d00";
@@ -75,6 +79,7 @@ export async function drawCard({ house, deposit, rent, here, there, from, font }
   for (let i = 0; 60 + (i * metre) / 10 < end; i++) g.fillRect(58 + (i * metre) / 10, floor, i % 5 ? 2 : 5, i % 10 ? (i % 5 ? 16 : 30) : 44);
   for (let i = 0; 60 + i * metre < end - 60; i++) text(i ? `${i}m` : "0", 60 + i * metre - (i ? 26 : -8), floor + 92, 42);
   g.fillRect(end - 6, floor - 6, 56, 126);
-  text(from, 60, 1322, 30, "#474e50", font.body);
+  text(from, 60, 1272, 30, "#474e50", font.body);
+  text(location.host, 60, 1312, 30, INK, font.body);
   return png(canvas);
 }
