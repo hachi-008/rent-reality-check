@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { checkRoom, newsSince, sameRoom, type Room, type RoomCheck as Checkup } from "../lib/room.ts";
 import { genrankQuestion, Q_JACHI, SITE_NAME } from "../lib/site-info.ts";
-import { ENOUGH, isDong, rankOf, readShared, rentOf, shareHash, sizeOf, START_MONEY, widest, type Money, type Shared, type SizeRow } from "../lib/size.ts";
+import { NEAR, ENOUGH, isDong, rankOf, readShared, rentOf, shareHash, sizeOf, START_MONEY, widest, type Money, type Shared, type SizeRow } from "../lib/size.ts";
 import type { Place, House } from "../lib/types.ts";
 import { contractsFor, convertedRent, histogram, wolse } from "../lib/verdict.ts";
 import type { Checked } from "../lib/view.ts";
@@ -299,17 +299,22 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
           {measuring ? <>
             <p className="read">{keep(`지금은 AI가 말한 ${measuring.placeName} ${measuring.said}${rentOf(measuring) > measuring.range!.from ? `의 가운데인 ${won(rentOf(measuring))}` : ""}으로 재고 있어요.`)}</p>
             <GenRankSource week={measuring.week} model={measuring.model} question={Q_JACHI} />
-            <p className="read"><b>{keep(measuring.result)}</b> {keep(countedBy(measuring.verdict))}</p>
           </> : why && <p className="read">{keep(why)}</p>}
           <p className="note" role="status">
-            {!saved ? (measuring && own && !same(own, money) ? "눌린 단추를 한 번 더 누르면 먼저 재던 돈으로 돌아와요." : "줄자 끝을 당겨도 견줄 동네가 바뀌어요.")
+            {!saved ? (measuring && own && !same(own, money) ? "눌린 단추를 한 번 더 누르면 먼저 재던 돈으로 돌아와요." : null)
               : kept ? "적어 뒀어요. 이 기기에만 남아요. 새 답이 나온 뒤에 다시 열면 이 동네를 말한 답이 늘었는지 맨 위에서 알려 줘요."
               : "이 브라우저가 저장을 막고 있어서 화면을 닫으면 사라져요. 종이를 인쇄하거나 글로 복사해 두세요."}
           </p>
         </div>
         <div className="hero-from">
-          <p className="read">{keep(`계약은 ${contracted} 맺고 신고한 것이에요. AI 답은 ${weeks.length}주 동안 모은 ${sum(answers)}개예요. ${next}`)}</p>
-          <GenRankSource since={weeks.at(-1)} week={week} question={Q_JACHI} />
+          {children}
+          {next && <p className="read">{keep(`AI의 ${next}`)}</p>}
+          <details className="fold">
+            <summary>어떤 계약과 답으로 쟀나요</summary>
+            <p className="note">{keep(`보증금을 1,000만 원으로 맞춘 월세가 ${NEAR}만 원 안쪽으로 차이 나는 ${HOUSE_NAMES[money.house]} 계약을 같은 돈으로 봤어요. ${basis}`)} 넣은 숫자는 서버로 보내지 않아요. <a href="/how#size">재는 방법</a></p>
+            <p className="note">{keep(`AI 답은 ${weeks.length}주 동안 모은 ${sum(answers)}개예요.`)}</p>
+            <GenRankSource since={weeks.at(-1)} week={week} question={Q_JACHI} />
+          </details>
         </div>
       </div>
 
@@ -327,10 +332,6 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
             : `${here.name}에는 같은 돈으로 신고된 계약이 적어서 견주지 않았어요.`}
         </p>
         </div>
-        <div>
-          <p className="note">{keep(`같은 돈으로 계약된 ${HOUSE_NAMES[money.house]}${waiting ? "" : ` ${here.name} ${count(mine.n)}, ${there.name} ${count(there.n)}`}의 가운데 크기예요. ${basis}`)} 넣은 숫자는 서버로 보내지 않아요. <a href="/how#size">재는 방법</a></p>
-          {children}
-        </div>
       </div>
 
       <section className="price">
@@ -340,15 +341,14 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
         <Tape key={claim?.id ?? here.name} hist={onTape.hist} mark={onTape.mark} summary={onTape.result} />
         <div className="in">
           <p className="price-result">{keep(onTape.result)}</p>
-          <p className="read">{keep(onTape.detail)}</p>
+          <p className="read">{keep(onTape.detail)}{claim && ` ${keep(countedBy(claim.verdict))}`}</p>
           <div className="asked">
             <p>“사회초년생이 자취하기 좋은 동네 추천해 줘”{"\u2060라고 물었더니"}</p>
             <Answer here={about} claim={told} weeks={weeks} />
           </div>
-          <p className="read">{keep(`${dayName(week)} 주에 ${josa(about.name, "을", "를")} 말한 AI 답은 ${answers[0]}개 중 ${about.said[0]}개예요.`)}</p>
-          <GenRankSource week={week} entity={about.entity} />
-          {byGu.length > 0 && <><h3 className="picks-title">AI가 말한 다른 월세를 줄자에 올려 보기</h3>
-          <GenRankSource week={byGu[0]!.week} question={Q_JACHI} /></>}
+          {byGu.length > 0 && <details className="fold">
+          <summary>AI가 말한 다른 월세 {byGu.length}가지도 줄자에 올려 보기</summary>
+          <GenRankSource week={byGu[0]!.week} question={Q_JACHI} />
           {[{ title: "구간으로 말한 곳", said: byGu.filter(isBand) }, { title: "한 금액으로 말한 곳", said: byGu.filter((c) => !isBand(c)) }].filter(({ said }) => said.length > 0).map(({ title, said }) => (
             <div key={title} role="group" aria-label={title}>
               <p className="note">{title}</p>
@@ -362,6 +362,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
               </ul>
             </div>
           ))}
+          </details>}
         </div>
       </section>
       <RoomPaper rooms={notebook.rooms} kept={kept} checks={checks} contracted={contracted} change={change} />
@@ -370,7 +371,7 @@ export function RoomCheck({ places, picks, weeks, answers, basis, contracted, ar
 }
 
 function Answer({ here, claim, weeks }: { here: RoomPlace; claim: Checked | null; weeks: string[] }) {
-  if (claim) return <><blockquote className="quote read">“{keep(claim.quote)}”</blockquote><GenRankSource week={claim.week} model={claim.model} question={Q_JACHI} /></>;
-  if (here.sentence) return <><blockquote className="quote read">“{keep(here.sentence.text)}”</blockquote><GenRankSource week={here.sentence.week} model={here.sentence.model} question={Q_JACHI} /></>;
+  if (claim) return <><blockquote className="quote read">“{keep(claim.quote)}”</blockquote><GenRankSource week={claim.week} model={claim.model} question={Q_JACHI} entity={here.entity} /></>;
+  if (here.sentence) return <><blockquote className="quote read">“{keep(here.sentence.text)}”</blockquote><GenRankSource week={here.sentence.week} model={here.sentence.model} question={Q_JACHI} entity={here.entity} /></>;
   return <><p className="quote read">AI가 {josa(here.name, "을", "를")} 추천했지만 따로 설명한 문장은 없어요.</p><GenRankSource week={weeks[here.said.findIndex((n) => n > 0)]!} question={Q_JACHI} entity={here.entity} /></>;
 }

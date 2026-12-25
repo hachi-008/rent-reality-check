@@ -7,7 +7,7 @@ export function GenRankSource({ week, since, model, question, entity }: { week: 
       {model && <>{model}의 답 </>}<span className="clause">{model && "("}측정 주 {since && <><time dateTime={since}>{since}</time>부터 </>}<time dateTime={week}>{week}</time>{since && "까지"}{model && ")"}</span>{" "}
       {question && <a href={genrankQuestion(question)}>출처: GenRank.com 질문 원문</a>}
       {!question && !entity && <a href="https://www.genrank.com/ko-kr">출처: GenRank.com</a>}
-      {entity && <a href={genrankEntity(entity.slug)}>{question ? "GenRank.com" : "출처: GenRank.com"} {entity.name}</a>}
+      {entity && <a href={genrankEntity(entity.slug)}>{question ? `GenRank.com ${entity.name} 페이지` : `출처: GenRank.com ${entity.name}`}</a>}
     </p>
   );
 }
