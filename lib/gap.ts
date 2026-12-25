@@ -74,17 +74,17 @@ export function gapLines(rows: GapRow[]): [string, string] {
   ];
 }
 
-/** 구마다 그 구나 그 안의 동네를 말한 답 수. 한 답이 여러 동을 말해도 한 번만 센다. 순서는 ranking(월세가 낮은 구 먼저) 그대로다. */
-/** 동네 월세를 금액으로 말한 답과, 방 넓이를 숫자로 적은 답 */
-export function areaLines(texts: string[], claims: Pick<Checked, "week" | "model">[]): [string, string] {
+/** 동네나 구의 월세를 금액으로 말한 답과, 방 넓이를 숫자로 적은 답. "가장 낮음"처럼 금액이 없거나 서울 전체 평균만 말한 답은 월세 쪽에서 뺀다. */
+export function areaLines(texts: string[], claims: Pick<Checked, "week" | "model" | "placeName" | "range">[]): [string, string] {
   const area = texts.filter((t) => /㎡|m²|\d\s*평(?!균)/.test(t)).length;
-  const rent = new Set(claims.map((c) => `${c.week} ${c.model}`)).size;
+  const rent = new Set(claims.filter((c) => c.range && c.placeName !== "서울").map((c) => `${c.week} ${c.model}`)).size;
   return [
     `AI 답 ${texts.length}개 중 방 넓이를 적은 답은 ${area}개예요`,
-    `동네 월세를 금액으로 말한 답은 ${rent}개예요. 넓이는 ㎡나 평이 적힌 답을 모두 셌어요.`,
+    `동네나 구의 월세를 금액으로 말한 답은 ${rent}개예요. 고시원 값은 뺐어요. 넓이는 ㎡나 평이 적힌 답을 모두 셌어요.`,
   ];
 }
 
+/** 구마다 그 구나 그 안의 동네를 말한 답 수. 한 답이 여러 동을 말해도 한 번만 센다. 순서는 ranking(월세가 낮은 구 먼저) 그대로다. */
 export const guMentions = (places: PlacePage[], ranking: ReturnType<typeof guRanking>): GuMention[] =>
   ranking.map((r) => ({
     ...r,

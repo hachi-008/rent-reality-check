@@ -54,7 +54,7 @@ export default async function How() {
 
       <section className="section read">
         <h2>언제 새로 읽나요</h2>
-        <p>GenRank.com의 새 주 측정이 끝났는지 한 시간에 한 번 확인하고, 끝났으면 그 주의 답을 읽어 저장해요. 지금 저장된 가장 새 측정은 <time dateTime={site.week}>{site.week}</time> 주예요. 계약 자료는 {site.book.fetchedAt.slice(0, 10)}에 받았어요.</p>
+        <p>{process.env.GENRANK_API_KEY ? "GenRank.com의 새 주 측정이 끝났는지 한 시간에 한 번 확인하고, 끝났으면 그 주의 답을 읽어 저장해요." : "GenRank.com API에서 받아 저장해 둔 답을 보여 줘요. 새 주 측정이 끝나면 다시 받아서 올려요."} 지금 저장된 가장 새 측정은 <time dateTime={site.week}>{site.week}</time> 주예요. 계약 자료는 {site.book.fetchedAt.slice(0, 10)}에 받았어요.</p>
       </section>
 
       <section className="section read">

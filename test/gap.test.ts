@@ -73,8 +73,9 @@ test("가장 많이 말한 구보다 월세가 낮은 구를 적게 말한 순�
   assert.match(guLines([m("노원구", 44, 60), m("관악구", 55, 2)], 66)[1], /노원구는 월세 가운데 값이 가장 낮은 구/);
 });
 
-test("넓이는 ㎡나 평이 숫자와 함께 적힌 답만 세고, 같은 답의 월세는 한 번만 센다", () => {
+test("넓이는 ㎡나 평이 숫자와 함께 적힌 답만 세고, 월세는 동네나 구를 금액으로 말한 답을 한 번씩 센다", () => {
   const texts = ["전용 6평 안팎 원룸", "3~4평 방", "33㎡ 이하", "8월 평균 월세 50만 원", "상위 10 평균", "방이 넓은 편"];
-  const claims = [{ week: "2026-12-20", model: "가" }, { week: "2026-12-20", model: "가" }, { week: "2026-12-13", model: "가" }];
-  assert.deepEqual(areaLines(texts, claims), ["AI 답 6개 중 방 넓이를 적은 답은 3개예요", "동네 월세를 금액으로 말한 답은 2개예요. 넓이는 ㎡나 평이 적힌 답을 모두 셌어요."]);
+  const range = { from: 30, to: 40 };
+  const claims = [["20", "신림동", range], ["20", "봉천동", range], ["13", "신림동", range], ["06", "서울", range], ["05", "노원구", null]].map(([day, placeName, range]) => ({ week: `2026-12-${day}`, model: "가", placeName, range }) as Checked);
+  assert.deepEqual(areaLines(texts, claims), ["AI 답 6개 중 방 넓이를 적은 답은 3개예요", "동네나 구의 월세를 금액으로 말한 답은 2개예요. 고시원 값은 뺐어요. 넓이는 ㎡나 평이 적힌 답을 모두 셌어요."]);
 });
